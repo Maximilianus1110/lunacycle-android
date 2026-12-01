@@ -1,0 +1,35 @@
+# Devbox $HOME / Agent workspace files (repo lives at /home/antigravity)
+.agents/
+.android/
+.bash_logout
+.bashrc
+.config/
+.gemini/
+.gitconfig
+.local/
+.m2/
+.profile
+dist/
+*.apk
+
+# Gradle & Build outputs (keep gradle/wrapper/gradle-wrapper.jar!)
+.gradle/
+build/
+*/build/
+*/*/build/
+.kotlin/
+.cxx/
+captures/
+
+# Local IDE / Machine config
+local.properties
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+
+# Signing & Secrets (never commit keystores)
+*.jks
+*.keystore
+keystore.properties

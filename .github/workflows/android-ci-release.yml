@@ -1,0 +1,173 @@
+name: Android CI & APK Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-test-release:
+    name: Test, Lint & Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests, lint, and debug APK build
+        run: ./gradlew :core:domain:test :core:data:testDebugUnitTest :app:testDebugUnitTest lintDebug assembleDebug
+
+      - name: Build signed release APK or fallback to debug-signed APK
+        id: package_apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          KEYSTORE_FILE="${RUNNER_TEMP}/lunacycle-release.jks"
+          cleanup() {
+            rm -f "${KEYSTORE_FILE}"
+          }
+          trap cleanup EXIT
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            echo "Release signing secrets detected. Building signed release APK..."
+            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${KEYSTORE_FILE}"
+            export ANDROID_KEYSTORE_PATH="${KEYSTORE_FILE}"
+            ./gradlew :app:assembleRelease
+            RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+            if [ ! -f "${RELEASE_APK}" ]; then
+              echo "ERROR: Expected signed release APK at ${RELEASE_APK} was not produced."
+              exit 1
+            fi
+            cp "${RELEASE_APK}" dist/LunaCycle.apk
+            echo "signing_mode=release" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Release signing secrets not configured. Using installable debug-signed APK (never unsigned)."
+            DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+            if [ ! -f "${DEBUG_APK}" ]; then
+              echo "ERROR: Expected debug APK at ${DEBUG_APK} was not found."
+              exit 1
+            fi
+            cp "${DEBUG_APK}" dist/LunaCycle.apk
+            echo "signing_mode=debug" >> "${GITHUB_OUTPUT}"
+          fi
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION_TAG="${GITHUB_REF_NAME}"
+            cp dist/LunaCycle.apk "dist/LunaCycle-${VERSION_TAG}.apk"
+            (cd dist && sha256sum LunaCycle.apk > LunaCycle.apk.sha256)
+            (cd dist && sha256sum "LunaCycle-${VERSION_TAG}.apk" > "LunaCycle-${VERSION_TAG}.apk.sha256")
+          else
+            (cd dist && sha256sum LunaCycle.apk > LunaCycle.apk.sha256)
+          fi
+
+          cat dist/LunaCycle.apk.sha256
+
+      - name: Verify APK manifest (offline guarantee) and signature
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS_DIR="${ANDROID_HOME}/build-tools/35.0.0"
+          if [ ! -d "${BUILD_TOOLS_DIR}" ]; then
+            BUILD_TOOLS_DIR="$(find "${ANDROID_HOME}/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)"
+          fi
+          AAPT2="${BUILD_TOOLS_DIR}/aapt2"
+          APKSIGNER="${BUILD_TOOLS_DIR}/apksigner"
+
+          echo "Using build-tools from: ${BUILD_TOOLS_DIR}"
+          BADGING="$("${AAPT2}" dump badging dist/LunaCycle.apk)"
+          printf '%s\n' "${BADGING}"
+
+          if ! printf '%s\n' "${BADGING}" | grep -q "name='de.lunacycle.app'"; then
+            echo "ERROR: Expected package name 'de.lunacycle.app' not found in APK badging."
+            exit 1
+          fi
+
+          if printf '%s\n' "${BADGING}" | grep -qE "uses-permission:.*(android\.permission\.INTERNET|android\.permission\.ACCESS_NETWORK_STATE)"; then
+            echo "ERROR: Forbidden network permission detected in APK manifest!"
+            exit 1
+          fi
+
+          "${APKSIGNER}" verify --verbose dist/LunaCycle.apk
+
+      - name: Upload test & lint reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-lint-reports
+          path: |
+            **/build/reports/tests/**
+            **/build/reports/lint-results-*.html
+            **/build/reports/lint-results-*.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunaCycle-apk
+          path: |
+            dist/LunaCycle.apk
+            dist/LunaCycle.apk.sha256
+          retention-days: 30
+
+      - name: Publish versioned GitHub Release (v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: LunaCycle ${{ github.ref_name }}
+          generate_release_notes: true
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/LunaCycle.apk
+            dist/LunaCycle.apk.sha256
+            dist/LunaCycle-${{ github.ref_name }}.apk
+            dist/LunaCycle-${{ github.ref_name }}.apk.sha256
+
+      - name: Update rolling 'latest' GitHub Release (main / workflow_dispatch)
+        if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: LunaCycle Latest
+          body: |
+            Automated build from commit `${{ github.sha }}` (signing mode: `${{ steps.package_apk.outputs.signing_mode }}`).
+
+            Direct APK download: `LunaCycle.apk`
+            Verify integrity with `sha256sum -c LunaCycle.apk.sha256`.
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/LunaCycle.apk
+            dist/LunaCycle.apk.sha256

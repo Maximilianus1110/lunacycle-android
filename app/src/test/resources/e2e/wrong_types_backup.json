@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-05-15T09:00:00Z",
+  "episodes": [
+    {
+      "id": 1,
+      "startDate": "2026-05-10",
+      "endDate": "2026-05-05"
+    },
+    {
+      "id": 2,
+      "startDate": "2099-01-01",
+      "endDate": "2099-01-05"
+    }
+  ],
+  "dailyLogs": [
+    {
+      "date": "2099-01-01",
+      "bbtCelsius": 99.9,
+      "note": "Invalid future date and out-of-range BBT"
+    }
+  ]
+}

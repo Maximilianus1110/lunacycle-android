@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lunacycle_notif_discreet_body">Kalender-Notiz: Eintrag prüfen</string>
+
+    <string name="lunacycle_channel_period_name">Perioden-Erinnerungen</string>
+    <string name="lunacycle_channel_period_desc">Benachrichtigungen zu bevorstehenden und überfälligen Perioden</string>
+    <string name="lunacycle_channel_fertility_name">Fruchtbarkeit &amp; Eisprung</string>
+    <string name="lunacycle_channel_fertility_desc">Hinweise zum geschätzten fruchtbaren Fenster und Eisprung</string>
+    <string name="lunacycle_channel_daily_name">Tägliche Erinnerung / Pille</string>
+    <string name="lunacycle_channel_daily_desc">Tägliche Erinnerung für Einträge, Temperatur oder Pille</string>
+
+    <string name="lunacycle_notif_period_upcoming_title">Perioden-Erinnerung</string>
+    <string name="lunacycle_notif_period_upcoming_today_body">Deine Periode beginnt voraussichtlich heute.</string>
+    <string name="lunacycle_notif_period_upcoming_tomorrow_body">Deine Periode beginnt voraussichtlich morgen.</string>
+    <string name="lunacycle_notif_period_upcoming_days_body">Deine Periode beginnt voraussichtlich in %1$d Tagen.</string>
+
+    <string name="lunacycle_notif_period_overdue_title">Perioden-Erinnerung</string>
+    <string name="lunacycle_notif_period_overdue_body">Deine Periode ist überfällig. Trage bei Beginn deinen Tag 1 ein.</string>
+
+    <string name="lunacycle_notif_fertile_title">Fruchtbares Fenster</string>
+    <string name="lunacycle_notif_fertile_body">Dein geschätztes fruchtbares Fenster beginnt heute.</string>
+
+    <string name="lunacycle_notif_ovulation_title">Eisprung-Erinnerung</string>
+    <string name="lunacycle_notif_ovulation_body">Dein geschätzter Eisprung ist heute.</string>
+
+    <string name="lunacycle_notif_daily_title">Täglicher Eintrag</string>
+    <string name="lunacycle_notif_daily_body">Vergiss nicht, deinen heutigen Eintrag zu speichern.</string>
+</resources>

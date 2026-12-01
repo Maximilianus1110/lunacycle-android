@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lunacycle_notif_discreet_title" translatable="false">LunaCycle</string>
+    <string name="lunacycle_notif_discreet_body">Calendar Note: Check entry</string>
+
+    <string name="lunacycle_channel_period_name">Period Reminders</string>
+    <string name="lunacycle_channel_period_desc">Upcoming and overdue period notifications</string>
+    <string name="lunacycle_channel_fertility_name">Fertility &amp; Ovulation</string>
+    <string name="lunacycle_channel_fertility_desc">Estimated fertile window and ovulation reminders</string>
+    <string name="lunacycle_channel_daily_name">Daily Reminder / Pill</string>
+    <string name="lunacycle_channel_daily_desc">Daily reminder for logging, BBT, or medication</string>
+
+    <string name="lunacycle_notif_period_upcoming_title">Period Reminder</string>
+    <string name="lunacycle_notif_period_upcoming_today_body">Your period is expected to start today.</string>
+    <string name="lunacycle_notif_period_upcoming_tomorrow_body">Your period is expected to start tomorrow.</string>
+    <string name="lunacycle_notif_period_upcoming_days_body">Your period is expected to start in %1$d days.</string>
+
+    <string name="lunacycle_notif_period_overdue_title">Period Reminder</string>
+    <string name="lunacycle_notif_period_overdue_body">Your period is overdue. Log Day 1 when it starts.</string>
+
+    <string name="lunacycle_notif_fertile_title">Fertile Window</string>
+    <string name="lunacycle_notif_fertile_body">Your estimated fertile window starts today.</string>
+
+    <string name="lunacycle_notif_ovulation_title">Ovulation Reminder</string>
+    <string name="lunacycle_notif_ovulation_body">Your estimated ovulation day is today.</string>
+
+    <string name="lunacycle_notif_daily_title">Daily Entry</string>
+    <string name="lunacycle_notif_daily_body">Don\'t forget to save today\'s entry.</string>
+</resources>

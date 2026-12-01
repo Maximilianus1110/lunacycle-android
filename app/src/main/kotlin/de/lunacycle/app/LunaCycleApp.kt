@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.annotation.VisibleForTesting
 import de.lunacycle.app.di.AppDependencies
 import de.lunacycle.app.di.DefaultAppContainer
+import de.lunacycle.core.data.worker.ReminderBootDependencies
+import de.lunacycle.core.data.worker.ReminderDependenciesProvider
 
-class LunaCycleApp : Application() {
+class LunaCycleApp : Application(), ReminderDependenciesProvider {
     companion object {
         /**
          * Test-only DI hook used by unit and Robolectric E2E tests
@@ -21,4 +23,15 @@ class LunaCycleApp : Application() {
 
     val dependencies: AppDependencies
         get() = appDependenciesOverride ?: defaultDependencies
+
+    override fun provideReminderBootDependencies(): ReminderBootDependencies {
+        val deps = dependencies
+        return ReminderBootDependencies(
+            settingsRepository = deps.settingsRepository,
+            cycleRepository = deps.cycleRepository,
+            reminderScheduler = deps.reminderScheduler,
+            clockProvider = deps.clockProvider,
+            predictionEngine = deps.predictionEngine,
+        )
+    }
 }

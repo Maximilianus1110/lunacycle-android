@@ -32,7 +32,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * M1 smoke E2E tests verifying [MainActivity] with [M1E2eTestRule] + [FakeClockProvider],
+ * Smoke E2E tests verifying [MainActivity] cold-start onboarding with [M1E2eTestRule] + [FakeClockProvider],
  * bilingual German/English rendering, high fontScale legibility, and E2E test fixture loading.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -48,44 +48,33 @@ class Tier1M1ScaffoldSmokeE2eTest {
         .around(composeRule)
 
     @Test
-    fun germanDefaultLaunchUsesFakeClockProviderAndDisplaysGermanM1Scaffold() {
+    fun germanDefaultLaunchUsesFakeClockProviderAndDisplaysGermanOnboarding() {
         assertSame(m1Rule.dependencies, LunaCycleApp.appDependenciesOverride)
 
-        composeRule.onNodeWithTag(TestTags.M1_SCAFFOLD_ROOT).assertIsDisplayed()
-        composeRule.onNodeWithTag(TestTags.M1_APP_TITLE)
-            .assertIsDisplayed()
-            .assertTextEquals("LunaCycle")
+        composeRule.onNodeWithTag(TestTags.ONBOARDING_SCREEN).assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.M1_OFFLINE_BADGE)
             .assertIsDisplayed()
             .assertTextEquals("100 % Offline • Keine Internet-Berechtigung")
-        composeRule.onNodeWithTag(TestTags.M1_TODAY_DATE_LABEL)
-            .assertIsDisplayed()
-            .assertTextEquals("Heute: 2026-05-15")
+        composeRule.onNodeWithTag(TestTags.ONBOARDING_WELCOME_NEXT_BTN).assertIsDisplayed()
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "en-rUS")
-    fun englishLocaleLaunchDisplaysEnglishM1ScaffoldAndFakeClockDate() {
-        composeRule.onNodeWithTag(TestTags.M1_SCAFFOLD_ROOT).assertIsDisplayed()
-        composeRule.onNodeWithTag(TestTags.M1_APP_TITLE)
-            .assertIsDisplayed()
-            .assertTextEquals("LunaCycle")
+    fun englishLocaleLaunchDisplaysEnglishOnboarding() {
+        composeRule.onNodeWithTag(TestTags.ONBOARDING_SCREEN).assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.M1_OFFLINE_BADGE)
             .assertIsDisplayed()
             .assertTextEquals("100% Offline • No Internet Permission")
-        composeRule.onNodeWithTag(TestTags.M1_TODAY_DATE_LABEL)
-            .assertIsDisplayed()
-            .assertTextEquals("Today: 2026-05-15")
+        composeRule.onNodeWithTag(TestTags.ONBOARDING_WELCOME_NEXT_BTN).assertIsDisplayed()
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "de-rDE", fontScale = 1.5f)
-    fun largeFontScaleRendersAllM1ScaffoldNodesWithNonZeroBounds() {
+    fun largeFontScaleRendersOnboardingNodesWithNonZeroBounds() {
         listOf(
-            TestTags.M1_SCAFFOLD_ROOT,
-            TestTags.M1_APP_TITLE,
+            TestTags.ONBOARDING_SCREEN,
             TestTags.M1_OFFLINE_BADGE,
-            TestTags.M1_TODAY_DATE_LABEL,
+            TestTags.ONBOARDING_WELCOME_NEXT_BTN,
         ).forEach { tag ->
             val node = composeRule.onNodeWithTag(tag)
             node.assertIsDisplayed()
@@ -93,9 +82,6 @@ class Tier1M1ScaffoldSmokeE2eTest {
             assertTrue("Expected positive width for $tag at fontScale=1.5", bounds.width > 0f)
             assertTrue("Expected positive height for $tag at fontScale=1.5", bounds.height > 0f)
         }
-
-        composeRule.onNodeWithTag(TestTags.M1_TODAY_DATE_LABEL)
-            .assertTextEquals("Heute: 2026-05-15")
     }
 
     @Test

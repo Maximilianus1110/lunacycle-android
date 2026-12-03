@@ -84,6 +84,8 @@ class CycleCalculatorTest {
         assertTrue(calculator.isMenstrualFlow(FlowIntensity.LIGHT))
         assertTrue(calculator.isMenstrualFlow(FlowIntensity.MEDIUM))
         assertTrue(calculator.isMenstrualFlow(FlowIntensity.HEAVY))
+        assertTrue(calculator.isMenstrualFlow(FlowIntensity.VERY_HEAVY))
+        assertEquals(listOf(1, 2, 3, 4, 5), FlowIntensity.entries.map { it.level })
 
         val afterSpotting = calculator.applyDailyLogFlow(emptyList(), day10, FlowIntensity.SPOTTING, today)
         assertTrue(afterSpotting.isEmpty())

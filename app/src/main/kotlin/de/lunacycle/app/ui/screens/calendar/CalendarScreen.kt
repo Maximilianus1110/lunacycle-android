@@ -1,5 +1,6 @@
 package de.lunacycle.app.ui.screens.calendar
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EditCalendar
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -28,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import de.lunacycle.app.R
 import de.lunacycle.app.ui.components.BotanicalScreenBackdrop
 import de.lunacycle.app.ui.components.CalendarLegendCard
-import de.lunacycle.app.ui.components.DayDetailSheet
+import de.lunacycle.app.ui.components.DayDetailContent
 import de.lunacycle.app.ui.components.JournalPaperCard
 import de.lunacycle.app.ui.components.MonthCalendarGrid
 import de.lunacycle.app.ui.components.MonthYearPickerDialog
@@ -59,6 +63,7 @@ import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.launch
 
 private const val MONTH_CENTER_INDEX = 1200
+private const val DAY_CENTER_INDEX = 36500
 
 @Composable
 fun CalendarScreen(
@@ -72,16 +77,35 @@ fun CalendarScreen(
 ) {
     val today = state.today
     val baseMonth = remember(today) { YearMonth.from(today) }
-    val pagerState = rememberPagerState(initialPage = MONTH_CENTER_INDEX, pageCount = { MONTH_CENTER_INDEX * 2 + 1 })
+    val monthPagerState = rememberPagerState(
+        initialPage = MONTH_CENTER_INDEX,
+        pageCount = { MONTH_CENTER_INDEX * 2 + 1 },
+    )
+    val dayPagerState = rememberPagerState(
+        initialPage = DAY_CENTER_INDEX,
+        pageCount = { DAY_CENTER_INDEX * 2 + 1 },
+    )
     val scope = rememberCoroutineScope()
 
-    val currentYearMonth = remember(pagerState.currentPage, baseMonth) {
-        baseMonth.plusMonths((pagerState.currentPage - MONTH_CENTER_INDEX).toLong())
+    val currentYearMonth = remember(monthPagerState.currentPage, baseMonth) {
+        baseMonth.plusMonths((monthPagerState.currentPage - MONTH_CENTER_INDEX).toLong())
+    }
+    val selectedDate = remember(dayPagerState.currentPage, today) {
+        today.plusDays((dayPagerState.currentPage - DAY_CENTER_INDEX).toLong())
+    }
+
+    // Keep the month calendar in sync whenever the user swipes across a month boundary in the day panel.
+    LaunchedEffect(selectedDate) {
+        val targetMonth = YearMonth.from(selectedDate)
+        val targetMonthPage = (MONTH_CENTER_INDEX + ChronoUnit.MONTHS.between(baseMonth, targetMonth).toInt())
+            .coerceIn(0, MONTH_CENTER_INDEX * 2)
+        if (monthPagerState.currentPage != targetMonthPage) {
+            monthPagerState.animateScrollToPage(targetMonthPage)
+        }
     }
 
     var showLegend by remember { mutableStateOf(false) }
     var showMonthPicker by remember { mutableStateOf(false) }
-    var selectedDetailDate by remember { mutableStateOf<LocalDate?>(null) }
 
     var editMode by remember { mutableStateOf(false) }
     var editSelectedDates by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
@@ -111,7 +135,7 @@ fun CalendarScreen(
                 IconButton(
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                            monthPagerState.animateScrollToPage((monthPagerState.currentPage - 1).coerceAtLeast(0))
                         }
                     },
                     modifier = Modifier.testTag(TestTags.CALENDAR_PREV_MONTH_BTN),
@@ -133,7 +157,9 @@ fun CalendarScreen(
                 IconButton(
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(MONTH_CENTER_INDEX * 2))
+                            monthPagerState.animateScrollToPage(
+                                (monthPagerState.currentPage + 1).coerceAtMost(MONTH_CENTER_INDEX * 2),
+                            )
                         }
                     },
                     modifier = Modifier.testTag(TestTags.CALENDAR_NEXT_MONTH_BTN),
@@ -142,7 +168,7 @@ fun CalendarScreen(
                 }
             }
 
-            // Action bar: Today jump, Legend toggle, Edit Periods
+            // Action bar above calendar: Today jump & Edit Periods
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -151,7 +177,8 @@ fun CalendarScreen(
                 OutlinedButton(
                     onClick = {
                         scope.launch {
-                            pagerState.animateScrollToPage(MONTH_CENTER_INDEX)
+                            monthPagerState.animateScrollToPage(MONTH_CENTER_INDEX)
+                            dayPagerState.animateScrollToPage(DAY_CENTER_INDEX)
                         }
                     },
                     modifier = Modifier
@@ -161,17 +188,6 @@ fun CalendarScreen(
                     Icon(Icons.Default.DateRange, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(stringResource(R.string.calendar_today_btn))
-                }
-
-                OutlinedButton(
-                    onClick = { showLegend = !showLegend },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag(TestTags.CALENDAR_LEGEND_TOGGLE),
-                ) {
-                    Icon(Icons.Default.Info, contentDescription = null)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.calendar_legend_toggle))
                 }
 
                 if (!editMode) {
@@ -192,10 +208,10 @@ fun CalendarScreen(
                 }
             }
 
-            // Warm Journal Paper Card housing the swipeable Monthly Grid
+            // Warm Journal Paper Card housing the fixed-height swipeable Monthly Grid
             JournalPaperCard(modifier = Modifier.fillMaxWidth()) {
                 HorizontalPager(
-                    state = pagerState,
+                    state = monthPagerState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
@@ -227,6 +243,7 @@ fun CalendarScreen(
                         showCycleDayOverlay = state.settings.showCycleDayInCalendar,
                         editMode = editMode,
                         dayModels = days,
+                        selectedDate = selectedDate,
                         onDayClick = { clickedDate ->
                             if (editMode) {
                                 if (!clickedDate.isAfter(today)) {
@@ -237,11 +254,42 @@ fun CalendarScreen(
                                     }
                                 }
                             } else {
-                                selectedDetailDate = clickedDate
+                                val targetDayPage = (
+                                    DAY_CENTER_INDEX + ChronoUnit.DAYS.between(today, clickedDate).toInt()
+                                ).coerceIn(0, DAY_CENTER_INDEX * 2)
+                                scope.launch {
+                                    dayPagerState.scrollToPage(targetDayPage)
+                                }
                             }
                         },
                     )
                 }
+            }
+
+            // Legend button directly below the calendar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(
+                    onClick = { showLegend = !showLegend },
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .testTag(TestTags.CALENDAR_LEGEND_TOGGLE),
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.calendar_legend_toggle))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = if (showLegend) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = showLegend) {
+                CalendarLegendCard()
             }
 
             if (editMode) {
@@ -295,10 +343,53 @@ fun CalendarScreen(
                         }
                     }
                 }
-            }
-
-            if (showLegend) {
-                CalendarLegendCard()
+            } else {
+                // Seamless swipeable Day Detail panel below the calendar (swiping changes day)
+                JournalPaperCard(
+                    cornerRadius = 26.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.DAY_DETAIL_SHEET),
+                ) {
+                    HorizontalPager(
+                        state = dayPagerState,
+                        beyondViewportPageCount = 0,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(TestTags.CALENDAR_DAY_PAGER),
+                    ) { dayPage ->
+                        val pageDate = today.plusDays((dayPage - DAY_CENTER_INDEX).toLong())
+                        val isFuture = pageDate.isAfter(today)
+                        val isPeriod = pageDate in loggedPeriodDates
+                        val cycleDay = resolveCycleDay(pageDate, state.prediction)
+                        val phase = predictionEngine.phaseForDate(pageDate, state.prediction, state.settings)
+                        DayDetailContent(
+                            date = pageDate,
+                            isFuture = isFuture,
+                            isPeriodDay = isPeriod,
+                            cycleDay = cycleDay,
+                            phase = phase,
+                            log = logsByDate[pageDate],
+                            temperatureUnit = state.settings.temperatureUnit,
+                            onTogglePeriod = { onTogglePeriodDay(pageDate) },
+                            onEditLog = { onOpenDailyLog(pageDate) },
+                            onPreviousDay = {
+                                scope.launch {
+                                    dayPagerState.animateScrollToPage((dayPagerState.currentPage - 1).coerceAtLeast(0))
+                                }
+                            },
+                            onNextDay = {
+                                scope.launch {
+                                    dayPagerState.animateScrollToPage(
+                                        (dayPagerState.currentPage + 1).coerceAtMost(DAY_CENTER_INDEX * 2),
+                                    )
+                                }
+                            },
+                            showSwipeHint = true,
+                            modifier = Modifier.padding(18.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -311,31 +402,9 @@ fun CalendarScreen(
                 val offset = ChronoUnit.MONTHS.between(baseMonth, target).toInt()
                 val targetPage = (MONTH_CENTER_INDEX + offset).coerceIn(0, MONTH_CENTER_INDEX * 2)
                 scope.launch {
-                    pagerState.scrollToPage(targetPage)
+                    monthPagerState.scrollToPage(targetPage)
                 }
                 showMonthPicker = false
-            },
-        )
-    }
-
-    selectedDetailDate?.let { date ->
-        val isFuture = date.isAfter(today)
-        val isPeriod = date in loggedPeriodDates
-        val cycleDay = resolveCycleDay(date, state.prediction)
-        val phase = predictionEngine.phaseForDate(date, state.prediction, state.settings)
-        DayDetailSheet(
-            date = date,
-            isFuture = isFuture,
-            isPeriodDay = isPeriod,
-            cycleDay = cycleDay,
-            phase = phase,
-            log = logsByDate[date],
-            temperatureUnit = state.settings.temperatureUnit,
-            onDismiss = { selectedDetailDate = null },
-            onTogglePeriod = { onTogglePeriodDay(date) },
-            onEditLog = {
-                selectedDetailDate = null
-                onOpenDailyLog(date)
             },
         )
     }

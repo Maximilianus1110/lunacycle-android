@@ -146,16 +146,22 @@
     <string name="calendar_cell_state_ovulation">Eisprung</string>
     <string name="calendar_cell_state_overdue">Überfällige Prognose</string>
     <string name="calendar_cell_state_none">Regulärer Tag</string>
+    <string name="calendar_day_prev">Vorheriger Tag</string>
+    <string name="calendar_day_next">Nächster Tag</string>
+    <string name="calendar_day_swipe_hint">Nach links oder rechts wischen zum Tagwechsel</string>
 
     <!-- Daily Log -->
     <string name="daily_log_title">Tages-Log • %1$s</string>
     <string name="daily_log_copy_yesterday">Wie gestern</string>
-    <string name="daily_log_flow_section">Blutung / Stärke</string>
+    <string name="daily_log_flow_section">Blutung / Stärke (1–5)</string>
+    <string name="daily_log_flow_level_hint">Stufe %1$d / 5 – %2$s</string>
     <string name="daily_log_spotting_note">Schmierblutung wird erfasst, startet aber keinen neuen Zyklus.</string>
+    <string name="daily_log_section_selected_count">%1$d gewählt</string>
     <string name="flow_spotting">Schmierblutung</string>
     <string name="flow_light">Leicht</string>
     <string name="flow_medium">Mittel</string>
     <string name="flow_heavy">Stark</string>
+    <string name="flow_very_heavy">Sehr stark</string>
     <string name="daily_log_symptoms_section">Körperliche Symptome</string>
     <string name="daily_log_pain_label">Schmerzintensität: %1$d / 10</string>
     <string name="daily_log_moods_section">Stimmung &amp; Energie</string>

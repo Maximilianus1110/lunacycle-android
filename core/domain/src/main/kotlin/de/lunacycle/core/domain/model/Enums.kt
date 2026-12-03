@@ -3,11 +3,12 @@ package de.lunacycle.core.domain.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class FlowIntensity {
-    SPOTTING,
-    LIGHT,
-    MEDIUM,
-    HEAVY,
+enum class FlowIntensity(val level: Int) {
+    SPOTTING(1),
+    LIGHT(2),
+    MEDIUM(3),
+    HEAVY(4),
+    VERY_HEAVY(5),
     ;
 
     val isMenstrualFlow: Boolean

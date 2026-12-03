@@ -223,6 +223,10 @@ fun resolveCycleDay(date: LocalDate, prediction: CyclePrediction): Int? {
     return null
 }
 
+private val CALENDAR_CELL_HEIGHT = 52.dp
+private val CALENDAR_ROW_SPACING = 4.dp
+private const val FIXED_CALENDAR_WEEKS = 6
+
 @Composable
 fun MonthCalendarGrid(
     yearMonth: YearMonth,
@@ -232,6 +236,7 @@ fun MonthCalendarGrid(
     dayModels: List<CalendarDayRenderModel>,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    selectedDate: LocalDate? = null,
     cellTestTagPrefix: String? = TestTags.CALENDAR_DAY_PREFIX,
     gridTestTag: String? = TestTags.CALENDAR_GRID,
 ) {
@@ -290,13 +295,20 @@ fun MonthCalendarGrid(
                         model = cell,
                         showCycleDayOverlay = showCycleDayOverlay,
                         editMode = editMode,
+                        isSelected = !editMode && selectedDate == cell.date,
                         cellTestTagPrefix = cellTestTagPrefix,
                         onClick = { onDayClick(cell.date) },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(CALENDAR_ROW_SPACING))
+        }
+
+        // Pad 4- and 5-week months to a consistent 6-week height so swiping months never jumps.
+        val missingWeeks = (FIXED_CALENDAR_WEEKS - weeks.size).coerceAtLeast(0)
+        repeat(missingWeeks) {
+            Spacer(modifier = Modifier.height(CALENDAR_CELL_HEIGHT + CALENDAR_ROW_SPACING))
         }
     }
 }
@@ -306,6 +318,7 @@ private fun CalendarDayCell(
     model: CalendarDayRenderModel,
     showCycleDayOverlay: Boolean,
     editMode: Boolean,
+    isSelected: Boolean,
     cellTestTagPrefix: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -319,7 +332,8 @@ private fun CalendarDayCell(
         model.state == CalendarCellState.OVULATION -> palette.ovulationSoft
         model.state == CalendarCellState.FERTILE -> palette.fertileSoft.copy(alpha = 0.85f)
         model.state == CalendarCellState.OVERDUE -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
-        model.isToday -> palette.lutealSoft.copy(alpha = 0.7f)
+        isSelected -> palette.lutealSoft.copy(alpha = 0.9f)
+        model.isToday -> palette.lutealSoft.copy(alpha = 0.65f)
         else -> Color.Transparent
     }
 
@@ -366,10 +380,11 @@ private fun CalendarDayCell(
     val predictedBorderColor = palette.period.copy(alpha = 0.72f)
     val ovulationBorderColor = palette.ovulation
     val todayBorderColor = MaterialTheme.colorScheme.primary
+    val selectedBorderColor = MaterialTheme.colorScheme.onBackground
 
     Box(
         modifier = modifier
-            .heightIn(min = 50.dp)
+            .height(CALENDAR_CELL_HEIGHT)
             .clip(shape)
             .background(bgColor)
             .drawBehind {
@@ -386,6 +401,7 @@ private fun CalendarDayCell(
             }
             .then(
                 when {
+                    isSelected -> Modifier.border(2.dp, selectedBorderColor, shape)
                     model.isToday -> Modifier.border(2.dp, todayBorderColor, shape)
                     !effectivePeriod && model.state == CalendarCellState.OVULATION ->
                         Modifier.border(1.5.dp, ovulationBorderColor, shape)
@@ -410,7 +426,7 @@ private fun CalendarDayCell(
             Text(
                 text = model.date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (model.isToday || effectivePeriod || model.state == CalendarCellState.OVULATION) {
+                fontWeight = if (isSelected || model.isToday || effectivePeriod || model.state == CalendarCellState.OVULATION) {
                     FontWeight.Bold
                 } else {
                     FontWeight.Medium
@@ -587,6 +603,178 @@ fun MonthYearPickerDialog(
     )
 }
 
+@Composable
+fun DayDetailContent(
+    date: LocalDate,
+    isFuture: Boolean,
+    isPeriodDay: Boolean,
+    cycleDay: Int?,
+    phase: CyclePhase?,
+    log: DailyLog?,
+    temperatureUnit: TemperatureUnit,
+    onTogglePeriod: () -> Unit,
+    onEditLog: () -> Unit,
+    modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
+    onPreviousDay: (() -> Unit)? = null,
+    onNextDay: (() -> Unit)? = null,
+    showSwipeHint: Boolean = false,
+) {
+    val palette = LocalLunaCycleColors.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onPreviousDay != null) {
+                IconButton(
+                    onClick = onPreviousDay,
+                    modifier = Modifier.testTag(TestTags.DAY_DETAIL_PREV_DAY_BTN),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = stringResource(R.string.calendar_day_prev),
+                    )
+                }
+            }
+            Text(
+                text = formatLocalDate(date),
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = if (onPreviousDay != null && onNextDay != null) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(TestTags.DAY_DETAIL_DATE_HEADER),
+            )
+            if (onNextDay != null) {
+                IconButton(
+                    onClick = onNextDay,
+                    modifier = Modifier.testTag(TestTags.DAY_DETAIL_NEXT_DAY_BTN),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = stringResource(R.string.calendar_day_next),
+                    )
+                }
+            }
+            if (onDismiss != null) {
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.action_close),
+                    )
+                }
+            }
+        }
+
+        if (cycleDay != null || phase != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cycleDay != null) {
+                    Surface(
+                        color = palette.lutealSoft,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, palette.paperBorder),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cycle_day_full, cycleDay),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                if (phase != null) {
+                    Surface(
+                        color = palette.fertileSoft,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, palette.fertile.copy(alpha = 0.3f)),
+                    ) {
+                        Text(
+                            text = stringResource(phase.labelRes()),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (isFuture) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestTags.DAY_DETAIL_FUTURE_NOTICE),
+            ) {
+                Text(
+                    text = stringResource(R.string.day_detail_future_notice),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+        } else {
+            if (log == null || !log.hasAnyContent) {
+                Text(
+                    text = stringResource(R.string.day_detail_no_log),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                DayLogSummaryCard(log = log, temperatureUnit = temperatureUnit)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onTogglePeriod,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag(TestTags.DAY_DETAIL_TOGGLE_PERIOD_BTN),
+                ) {
+                    Icon(Icons.Default.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isPeriodDay) {
+                            stringResource(R.string.day_detail_unmark_period)
+                        } else {
+                            stringResource(R.string.day_detail_mark_period)
+                        },
+                    )
+                }
+
+                Button(
+                    onClick = onEditLog,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .testTag(TestTags.DAY_DETAIL_EDIT_LOG_BTN),
+                ) {
+                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.day_detail_edit_log))
+                }
+            }
+        }
+
+        if (showSwipeHint) {
+            Text(
+                text = stringResource(R.string.calendar_day_swipe_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayDetailSheet(
@@ -608,124 +796,22 @@ fun DayDetailSheet(
         sheetState = sheetState,
         containerColor = palette.paperCard,
     ) {
-        Column(
+        DayDetailContent(
+            date = date,
+            isFuture = isFuture,
+            isPeriodDay = isPeriodDay,
+            cycleDay = cycleDay,
+            phase = phase,
+            log = log,
+            temperatureUnit = temperatureUnit,
+            onDismiss = onDismiss,
+            onTogglePeriod = onTogglePeriod,
+            onEditLog = onEditLog,
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(horizontal = 22.dp, vertical = 8.dp)
                 .padding(bottom = 26.dp)
                 .testTag(TestTags.DAY_DETAIL_SHEET),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = formatLocalDate(date),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                    )
-                }
-            }
-
-            if (cycleDay != null || phase != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (cycleDay != null) {
-                        Surface(
-                            color = palette.lutealSoft,
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, palette.paperBorder),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.cycle_day_full, cycleDay),
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
-                    if (phase != null) {
-                        Surface(
-                            color = palette.fertileSoft,
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, palette.fertile.copy(alpha = 0.3f)),
-                        ) {
-                            Text(
-                                text = stringResource(phase.labelRes()),
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (isFuture) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(TestTags.DAY_DETAIL_FUTURE_NOTICE),
-                ) {
-                    Text(
-                        text = stringResource(R.string.day_detail_future_notice),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp),
-                    )
-                }
-            } else {
-                if (log == null || !log.hasAnyContent) {
-                    Text(
-                        text = stringResource(R.string.day_detail_no_log),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    DayLogSummaryCard(log = log, temperatureUnit = temperatureUnit)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = onTogglePeriod,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag(TestTags.DAY_DETAIL_TOGGLE_PERIOD_BTN),
-                    ) {
-                        Icon(Icons.Default.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isPeriodDay) {
-                                stringResource(R.string.day_detail_unmark_period)
-                            } else {
-                                stringResource(R.string.day_detail_mark_period)
-                            },
-                        )
-                    }
-
-                    Button(
-                        onClick = onEditLog,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag(TestTags.DAY_DETAIL_EDIT_LOG_BTN),
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.day_detail_edit_log))
-                    }
-                }
-            }
-        }
+        )
     }
 }
 
@@ -748,7 +834,7 @@ fun DayLogSummaryCard(
         ) {
             log.flow?.let { flow ->
                 Text(
-                    text = "${stringResource(R.string.daily_log_flow_section)}: ${stringResource(flow.labelRes())}",
+                    text = "${stringResource(R.string.daily_log_flow_section)}: ${flow.level}/5 (${stringResource(flow.labelRes())})",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = palette.period,

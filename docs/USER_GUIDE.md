@@ -44,21 +44,18 @@ Beim ersten App-Start führt dich ein 5-schrittiges Onboarding durch die Einrich
 
 ## 4. Kalenderansicht & Periodenbearbeitung
 
-- **Navigation:** Wische horizontal zwischen Monaten oder nutze die Pfeile, den **„Heute“**-Button sowie die Monats-/Jahresauswahl durch Tippen auf den Monatstitel.
-- **Legende & ZT-Overlay:** Über *„Legende“* siehst du alle Farb- und Rahmen-Codes (erfasste Periode, prognostizierte Periode, fruchtbares Fenster, Eisprung, Heute). In den Einstellungen lässt sich zusätzlich das Zyklustag-Overlay (`ZT N`) in den Zellen einschalten.
-- **Tages-Details:** Ein Tipp auf ein beliebiges Datum öffnet das Detail-Sheet. Vergangene und heutige Tage lassen sich direkt als Periodentag markieren oder im Tages-Log öffnen; zukünftige Daten zeigen lediglich die statistische Prognose und sind vor Fehleinträgen geschützt.
+- **Navigation & konstante Größe:** Wische horizontal zwischen Monaten oder nutze die Pfeile, den **„Heute“**-Button sowie die Monats-/Jahresauswahl durch Tippen auf den Monatstitel. Der Monatskalender behält über alle 4-, 5- und 6-Wochen-Monate hinweg eine konstante Höhe.
+- **Legende & ZT-Overlay:** Direkt **unter dem Kalender** findest du den *„Legende“*-Button mit allen Farb- und Rahmen-Codes (erfasste Periode, prognostizierte Periode, fruchtbares Fenster, Eisprung, Heute). In den Einstellungen lässt sich zusätzlich das Zyklustag-Overlay (`ZT N`) in den Zellen einschalten.
+- **Nahtloser Tagesbereich mit Wisch-Tageswechsel:** Die Tagesdetails stehen standardmäßig direkt nahtlos unter dem Kalender. Ein Tipp auf einen Kalendertag zeigt ihn sofort unten an — und durch horizontales Wischen (oder die Pfeile) im unteren Tagesbereich blätterst du direkt Tag für Tag weiter (bei Monatsgrenzen wechselt der Kalender oben automatisch mit). Vergangene und heutige Tage lassen sich dort direkt als Periodentag markieren oder im Tages-Log öffnen; zukünftige Daten zeigen lediglich die statistische Prognose.
 - **Mehrtages-Bearbeitung:** Über *„Perioden bearbeiten“* kannst du mehrere Tage eines Monats hintereinander antippen und gesammelt speichern.
 
 ---
 
 ## 5. Tages-Log & NFP-Erfassung
 
-Im Tages-Log (`DailyLogSheet`) erfasst du pro Tag:
-- **Blutung:** `Schmierblutung`, `Leicht`, `Mittel`, `Stark`. *Wichtig:* `Schmierblutung` wird dokumentiert, startet aber **keinen neuen Zyklus** (`FlowIntensity.isMenstrualFlow == false`).
-- **Symptome & Schmerz:** 12 typische Beschwerden + Schmerz-Slider (`0–10`).
-- **Stimmung & Energie:** 7 Stimmungen + Energielevel (`1–5`).
-- **Fruchtbarkeit & NFP:** Zervixschleim (5 Stufen), Basaltemperatur (`34.00–42.00 °C` bzw. `93.00–107.60 °F`) inkl. Checkbox *„Gestörte Messung“*, LH-Test und Schwangerschaftstest.
-- **Intimität, Pille & Medikamente:** Geschützt/Ungeschützt/Libido, Pillen-Haken, Medikamenten-Tags.
+Im Tages-Log (`DailyLogSheet`) erfasst du pro Tag schnell und aufgeräumt:
+- **Blutung (1–5):** Einfache 1–5-Skala (`1` = Schmierblutung, `2` = Leicht, `3` = Mittel, `4` = Stark, `5` = Sehr stark) — genauso kompakt wie das Energielevel. *Wichtig:* Stufe `1` (`Schmierblutung`) wird dokumentiert, startet aber **keinen neuen Zyklus** (`FlowIntensity.isMenstrualFlow == false`).
+- **Einklappbare Bereiche:** Umfangreiche Bereiche wie **Körperliche Symptome & Schmerz** (12 Beschwerden + Schmerz-Slider `0–10`), **Stimmung & Energie** (7 Stimmungen + Energielevel `1–5`), **Fruchtbarkeit & NFP** (Zervixschleim, Basaltemperatur `34.00–42.00 °C` bzw. `93.00–107.60 °F` inkl. *„Gestörte Messung“*, LH- & Schwangerschaftstest) sowie **Intimität, Pille & Medikamente** sind standardmäßig eingeklappt und zeigen bei Bedarf per Badge, wie viele Punkte aktiv sind.
 - **Notizen & Komfort:** Freitext bis `2000` Zeichen, *„Wie gestern“* (übernimmt Nicht-Blutungs-Felder vom Vortag) und *„Eintrag löschen“* mit Sicherheitsabfrage.
 
 ---

@@ -147,16 +147,22 @@
     <string name="calendar_cell_state_ovulation">Ovulation</string>
     <string name="calendar_cell_state_overdue">Overdue forecast</string>
     <string name="calendar_cell_state_none">Regular day</string>
+    <string name="calendar_day_prev">Previous day</string>
+    <string name="calendar_day_next">Next day</string>
+    <string name="calendar_day_swipe_hint">Swipe left or right to switch days</string>
 
     <!-- Daily Log -->
     <string name="daily_log_title">Daily Log • %1$s</string>
     <string name="daily_log_copy_yesterday">Copy yesterday</string>
-    <string name="daily_log_flow_section">Bleeding / Flow</string>
+    <string name="daily_log_flow_section">Bleeding / Flow (1–5)</string>
+    <string name="daily_log_flow_level_hint">Level %1$d / 5 – %2$s</string>
     <string name="daily_log_spotting_note">Spotting is logged without starting a new cycle.</string>
+    <string name="daily_log_section_selected_count">%1$d selected</string>
     <string name="flow_spotting">Spotting</string>
     <string name="flow_light">Light</string>
     <string name="flow_medium">Medium</string>
     <string name="flow_heavy">Heavy</string>
+    <string name="flow_very_heavy">Very heavy</string>
     <string name="daily_log_symptoms_section">Physical Symptoms</string>
     <string name="daily_log_pain_label">Pain intensity: %1$d / 10</string>
     <string name="daily_log_moods_section">Mood &amp; Energy</string>

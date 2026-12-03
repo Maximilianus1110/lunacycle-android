@@ -223,29 +223,61 @@ class Tier1AppUiE2eTest {
                 .assert(hasContentDescriptionSubstring("PERIOD_LOGGED"))
                 .assert(hasContentDescriptionSubstring("ZT 1"))
 
-            // Legend toggle (F17)
-            composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_TOGGLE).performClick()
-            composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_CARD).performScrollTo().assertIsDisplayed()
+            // Seamless inline Day Detail panel is displayed by default for today (May 15)
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_SHEET).performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_DATE_HEADER).assertTextContains("15", substring = true)
 
-            // Future date opens DayDetailSheet with future notice & without edit log button (E07)
+            // Legend button sits below the calendar grid (F17)
+            val gridNode = composeRule.onNodeWithTag(TestTags.CALENDAR_GRID).fetchSemanticsNode()
+            val legendBtnNode = composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_TOGGLE).fetchSemanticsNode()
+            assertTrue(
+                "Expected Legend button below calendar grid",
+                legendBtnNode.positionInRoot.y >= gridNode.positionInRoot.y + gridNode.size.height - 1f,
+            )
+
+            // Calendar keeps constant layout height across 5-week (May 2026) and 6-week (August 2026) months
+            val mayHeight = gridNode.size.height
+            assertTrue("Expected positive calendar grid height", mayHeight > 0)
+            composeRule.onNodeWithTag(TestTags.CALENDAR_NEXT_MONTH_BTN).performScrollTo().performClick() // Jun
+            composeRule.onNodeWithTag(TestTags.CALENDAR_NEXT_MONTH_BTN).performClick() // Jul
+            composeRule.onNodeWithTag(TestTags.CALENDAR_NEXT_MONTH_BTN).performClick() // Aug (6 weeks)
+            composeRule.waitForIdle()
+            val augHeight = composeRule.onNodeWithTag(TestTags.CALENDAR_GRID).fetchSemanticsNode().size.height
+            assertEquals("Calendar height must remain constant between 5-week and 6-week months", mayHeight, augHeight)
+            composeRule.onNodeWithTag(TestTags.CALENDAR_TODAY_BTN).performScrollTo().performClick()
+            composeRule.waitForIdle()
+
+            // Legend toggle (F17)
+            composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_TOGGLE).performScrollTo().performClick()
+            composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_CARD).performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag(TestTags.CALENDAR_LEGEND_TOGGLE).performScrollTo().performClick()
+
+            // Swiping/stepping to previous day updates the inline day detail panel seamlessly
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_PREV_DAY_BTN).performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithText("14", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_DATE_HEADER).assertTextContains("14", substring = true)
+
+            // Future date updates inline panel with future notice & without edit log button (E07)
+            composeRule.onNodeWithTag(TestTags.CALENDAR_TODAY_BTN).performScrollTo()
             composeRule.onNodeWithTag(TestTags.CALENDAR_DAY_PREFIX + "2026-05-20").performClick()
             composeRule.waitUntil(timeoutMillis = 3_000) {
-                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_SHEET).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_FUTURE_NOTICE).fetchSemanticsNodes().isNotEmpty()
             }
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_SHEET).performScrollTo()
             composeRule.onNodeWithTag(TestTags.DAY_DETAIL_FUTURE_NOTICE).assertIsDisplayed()
             composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_EDIT_LOG_BTN).fetchSemanticsNodes().let {
                 assertTrue(it.isEmpty())
             }
-            composeRule.onNodeWithContentDescription("Schließen").performClick()
-            composeRule.waitUntil(timeoutMillis = 3_000) {
-                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_SHEET).fetchSemanticsNodes().isEmpty()
-            }
 
-            // Logged day detail sheet (F18)
+            // Logged day inline detail opens DailyLogSheet (F18)
+            composeRule.onNodeWithTag(TestTags.CALENDAR_TODAY_BTN).performScrollTo()
             composeRule.onNodeWithTag(TestTags.CALENDAR_DAY_PREFIX + "2026-05-12").performClick()
             composeRule.waitUntil(timeoutMillis = 3_000) {
-                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_SHEET).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_EDIT_LOG_BTN).fetchSemanticsNodes().isNotEmpty()
             }
+            composeRule.onNodeWithTag(TestTags.DAY_DETAIL_SHEET).performScrollTo()
             composeRule.onNodeWithTag(TestTags.DAY_DETAIL_EDIT_LOG_BTN).performClick()
             composeRule.waitUntil(timeoutMillis = 3_000) {
                 composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_SHEET).fetchSemanticsNodes().isNotEmpty()
@@ -347,12 +379,47 @@ class Tier1AppUiE2eTest {
             composeRule.onNodeWithTag(TestTags.TODAY_QUICK_LOG_BTN).performScrollTo().performClick()
             composeRule.onNodeWithTag(TestTags.DAILY_LOG_SHEET).assertIsDisplayed()
 
-            // Copy yesterday (F30): copies symptoms/moods/pill without copying MEDIUM flow
-            composeRule.onNodeWithTag(TestTags.DAILY_LOG_COPY_YESTERDAY_BTN).performClick()
+            // Multi-option sections (Symptoms, Moods, Intimacy) start collapsed by default
+            assertTrue(
+                "Symptoms section should start collapsed",
+                composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_SYMPTOM_PREFIX + Symptom.CRAMPS.name)
+                    .fetchSemanticsNodes().isEmpty(),
+            )
+            assertTrue(
+                "Moods section should start collapsed",
+                composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_MOOD_PREFIX + Mood.HAPPY.name)
+                    .fetchSemanticsNodes().isEmpty(),
+            )
+            assertTrue(
+                "Intimacy section should start collapsed",
+                composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_PILL_CHECK)
+                    .fetchSemanticsNodes().isEmpty(),
+            )
 
-            // Select Spotting (F21) -> must NOT create a PeriodEpisode for May 15
+            // Expand Symptoms and Moods sections on tap
+            composeRule.onNodeWithTag(TestTags.DAILY_LOG_SYMPTOMS_TOGGLE).performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_SYMPTOM_PREFIX + Symptom.CRAMPS.name)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(TestTags.DAILY_LOG_MOODS_TOGGLE).performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithTag(TestTags.DAILY_LOG_MOOD_PREFIX + Mood.HAPPY.name)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+
+            // Simple 1-5 flow scale exposes all 5 levels (SPOTTING=1 .. VERY_HEAVY=5)
+            composeRule.onNodeWithTag(TestTags.DAILY_LOG_FLOW_PREFIX + FlowIntensity.VERY_HEAVY.name)
+                .performScrollTo()
+                .assertTextContains("5")
+
+            // Copy yesterday (F30): copies symptoms/moods/pill without copying MEDIUM flow
+            composeRule.onNodeWithTag(TestTags.DAILY_LOG_COPY_YESTERDAY_BTN).performScrollTo().performClick()
+
+            // Select Spotting (level 1, F21) -> must NOT create a PeriodEpisode for May 15
             composeRule.onNodeWithTag(TestTags.DAILY_LOG_FLOW_PREFIX + FlowIntensity.SPOTTING.name)
                 .performScrollTo()
+                .assertTextContains("1")
                 .performClick()
 
             // BBT validation error -> valid entry (F25, E14)

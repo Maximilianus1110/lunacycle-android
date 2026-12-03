@@ -38,6 +38,7 @@ fun FlowIntensity.labelRes(): Int = when (this) {
     FlowIntensity.LIGHT -> R.string.flow_light
     FlowIntensity.MEDIUM -> R.string.flow_medium
     FlowIntensity.HEAVY -> R.string.flow_heavy
+    FlowIntensity.VERY_HEAVY -> R.string.flow_very_heavy
 }
 
 fun Symptom.labelRes(): Int = when (this) {

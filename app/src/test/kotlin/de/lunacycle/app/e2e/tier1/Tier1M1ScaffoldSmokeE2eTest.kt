@@ -3,6 +3,7 @@ package de.lunacycle.app.e2e.tier1
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import de.lunacycle.app.LunaCycleApp
 import de.lunacycle.app.MainActivity
@@ -47,9 +48,16 @@ class Tier1M1ScaffoldSmokeE2eTest {
         .outerRule(m1Rule)
         .around(composeRule)
 
+    private fun waitForOnboarding() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag(TestTags.ONBOARDING_SCREEN).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun germanDefaultLaunchUsesFakeClockProviderAndDisplaysGermanOnboarding() {
         assertSame(m1Rule.dependencies, LunaCycleApp.appDependenciesOverride)
+        waitForOnboarding()
 
         composeRule.onNodeWithTag(TestTags.ONBOARDING_SCREEN).assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.M1_OFFLINE_BADGE)
@@ -61,6 +69,7 @@ class Tier1M1ScaffoldSmokeE2eTest {
     @Test
     @Config(sdk = [35], qualifiers = "en-rUS")
     fun englishLocaleLaunchDisplaysEnglishOnboarding() {
+        waitForOnboarding()
         composeRule.onNodeWithTag(TestTags.ONBOARDING_SCREEN).assertIsDisplayed()
         composeRule.onNodeWithTag(TestTags.M1_OFFLINE_BADGE)
             .assertIsDisplayed()
@@ -71,6 +80,7 @@ class Tier1M1ScaffoldSmokeE2eTest {
     @Test
     @Config(sdk = [35], qualifiers = "de-rDE", fontScale = 1.5f)
     fun largeFontScaleRendersOnboardingNodesWithNonZeroBounds() {
+        waitForOnboarding()
         listOf(
             TestTags.ONBOARDING_SCREEN,
             TestTags.M1_OFFLINE_BADGE,

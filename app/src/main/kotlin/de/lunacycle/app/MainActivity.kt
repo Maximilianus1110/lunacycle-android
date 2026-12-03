@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -61,6 +64,7 @@ import de.lunacycle.app.ui.screens.settings.SettingsScreen
 import de.lunacycle.app.ui.screens.today.TodayScreen
 import de.lunacycle.app.ui.state.LunaCycleViewModel
 import de.lunacycle.app.ui.test.TestTags
+import de.lunacycle.app.ui.theme.LocalLunaCycleColors
 import de.lunacycle.app.ui.theme.LunaCycleTheme
 import de.lunacycle.core.domain.model.ThemeMode
 import java.time.LocalDate
@@ -200,7 +204,17 @@ private fun LunaCycleAppShell(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (state.settings.onboardingCompleted && isTopLevelTab) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = LocalLunaCycleColors.current.paperCard,
+                        tonalElevation = 0.dp,
+                    ) {
+                        val navItemColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = LocalLunaCycleColors.current.periodSoft,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         NavigationBarItem(
                             selected = currentDestination.hasRoute<AppRoute.Today>(),
                             onClick = {
@@ -212,6 +226,7 @@ private fun LunaCycleAppShell(
                             },
                             icon = { Icon(Icons.Default.Home, contentDescription = null) },
                             label = { Text(stringResource(R.string.nav_today)) },
+                            colors = navItemColors,
                             modifier = Modifier.testTag(TestTags.NAV_TODAY),
                         )
                         NavigationBarItem(
@@ -225,6 +240,7 @@ private fun LunaCycleAppShell(
                             },
                             icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
                             label = { Text(stringResource(R.string.nav_calendar)) },
+                            colors = navItemColors,
                             modifier = Modifier.testTag(TestTags.NAV_CALENDAR),
                         )
                         NavigationBarItem(
@@ -238,6 +254,7 @@ private fun LunaCycleAppShell(
                             },
                             icon = { Icon(Icons.Default.Insights, contentDescription = null) },
                             label = { Text(stringResource(R.string.nav_insights)) },
+                            colors = navItemColors,
                             modifier = Modifier.testTag(TestTags.NAV_INSIGHTS),
                         )
                         NavigationBarItem(
@@ -251,6 +268,7 @@ private fun LunaCycleAppShell(
                             },
                             icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             label = { Text(stringResource(R.string.nav_settings)) },
+                            colors = navItemColors,
                             modifier = Modifier.testTag(TestTags.NAV_SETTINGS),
                         )
                     }
@@ -323,6 +341,16 @@ private fun LunaCycleAppShell(
                             }
                         },
                         onOpenTodayLog = { dailyLogTargetDate = state.today },
+                        onOpenDailyLogForDate = { date -> dailyLogTargetDate = date },
+                        onTogglePeriodDay = { date -> viewModel.togglePeriodDate(date) },
+                        onOpenFullCalendar = {
+                            navController.navigate(AppRoute.Calendar) {
+                                popUpTo<AppRoute.Today> { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        predictionEngine = viewModel.dependencies.predictionEngine,
                         onDismissInsight = { insightId -> viewModel.dismissInsight(insightId) },
                     )
                 }

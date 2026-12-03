@@ -112,6 +112,14 @@
     <string name="today_insight_long_bleeding_body">Bleeding longer than 8 days can be normal occasionally, or worth checking with a doctor if persistent.</string>
     <string name="today_insight_variability_title">Variable Cycle Length</string>
     <string name="today_insight_variability_body">Your cycles vary by ±%1$d days. Adding temperature or LH tests can refine ovulation estimates.</string>
+    <string name="today_journal_subtitle">Your quiet cycle journal</string>
+    <string name="today_calendar_card_title">Your Month at a Glance</string>
+    <string name="today_calendar_open_full">Full Calendar</string>
+    <string name="today_phase_poem_menstruation">Inner Winter — A gentle invitation to rest, release, and listen inward.</string>
+    <string name="today_phase_poem_follicular">Inner Spring — Fresh energy awakens softly, like new leaves in morning light.</string>
+    <string name="today_phase_poem_ovulation">Inner Summer — Radiant, open, and connected at the heart of your cycle.</string>
+    <string name="today_phase_poem_luteal">Inner Autumn — Grounding warmth, calm reflection, and mindful self-care.</string>
+    <string name="today_phase_poem_empty">Every cycle tells its own quiet story — begin whenever you feel ready.</string>
 
     <!-- Calendar -->
     <string name="calendar_today_btn">Today</string>

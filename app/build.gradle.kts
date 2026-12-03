@@ -8,24 +8,24 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     ?: providers.gradleProperty("lunacycle.keystorePath").orNull
-val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+val releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD")
     ?: providers.gradleProperty("lunacycle.keystorePassword").orNull
-val keyAlias = System.getenv("KEY_ALIAS")
+val releaseKeyAlias = System.getenv("KEY_ALIAS")
     ?: providers.gradleProperty("lunacycle.keyAlias").orNull
-val keyPassword = System.getenv("KEY_PASSWORD")
+val releaseKeyPassword = System.getenv("KEY_PASSWORD")
     ?: providers.gradleProperty("lunacycle.keyPassword").orNull
 
-val resolvedKeystoreFile: File? = keystorePath
+val resolvedKeystoreFile: File? = releaseKeystorePath
     ?.takeIf { it.isNotBlank() }
     ?.let { path -> File(path).takeIf { it.isAbsolute } ?: rootProject.file(path) }
     ?.takeIf { it.exists() }
 
 val hasReleaseSigning = resolvedKeystoreFile != null &&
-    !keystorePassword.isNullOrBlank() &&
-    !keyAlias.isNullOrBlank() &&
-    !keyPassword.isNullOrBlank()
+    !releaseKeystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "de.lunacycle.app"
@@ -44,9 +44,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = resolvedKeystoreFile
-                storePassword = keystorePassword
-                this.keyAlias = keyAlias
-                this.keyPassword = keyPassword
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true

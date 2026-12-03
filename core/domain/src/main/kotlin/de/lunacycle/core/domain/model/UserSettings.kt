@@ -40,7 +40,7 @@ data class UserSettings(
     val showFertilityFields: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColorEnabled: Boolean = true,
+    val dynamicColorEnabled: Boolean = false,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val weekStartDay: WeekStartDay = WeekStartDay.MONDAY,
     val showCycleDayInCalendar: Boolean = false,

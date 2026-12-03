@@ -69,13 +69,16 @@ import de.lunacycle.app.ui.util.formatBbt
 import de.lunacycle.app.ui.util.formatLocalDate
 import de.lunacycle.app.ui.util.labelRes
 import de.lunacycle.core.domain.model.CyclePhase
+import de.lunacycle.core.domain.model.CyclePrediction
 import de.lunacycle.core.domain.model.DailyLog
+import de.lunacycle.core.domain.model.PeriodEpisode
 import de.lunacycle.core.domain.model.TemperatureUnit
 import de.lunacycle.core.domain.model.WeekStartDay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 
 enum class CalendarCellState {
     PERIOD_LOGGED,
@@ -97,6 +100,129 @@ data class CalendarDayRenderModel(
     val isSelectedInEditMode: Boolean = false,
 )
 
+fun computeLoggedPeriodDates(
+    episodes: List<PeriodEpisode>,
+    today: LocalDate,
+): Set<LocalDate> = episodes.flatMap { ep ->
+    val effectiveEnd = ep.endDate ?: today
+    buildList {
+        var d = ep.startDate
+        while (!d.isAfter(effectiveEnd) && !d.isAfter(today)) {
+            add(d)
+            d = d.plusDays(1)
+        }
+    }
+}.toSet()
+
+fun buildMonthCells(
+    yearMonth: YearMonth,
+    weekStartDay: WeekStartDay,
+    today: LocalDate,
+    loggedPeriodDates: Set<LocalDate>,
+    logsByDate: Map<LocalDate, DailyLog>,
+    prediction: CyclePrediction,
+    editSelectedDates: Set<LocalDate> = emptySet(),
+): List<CalendarDayRenderModel> {
+    val firstOfMonth = yearMonth.atDay(1)
+    val startDow = if (weekStartDay == WeekStartDay.MONDAY) DayOfWeek.MONDAY else DayOfWeek.SUNDAY
+    val leadingDays = ((firstOfMonth.dayOfWeek.value - startDow.value) + 7) % 7
+    val gridStart = firstOfMonth.minusDays(leadingDays.toLong())
+
+    val daysInMonth = yearMonth.lengthOfMonth()
+    val totalNeeded = leadingDays + daysInMonth
+    val totalCells = if (totalNeeded > 35) 42 else 35
+
+    return (0 until totalCells).map { offset ->
+        val date = gridStart.plusDays(offset.toLong())
+        val state = resolveCellState(date, today, loggedPeriodDates, prediction)
+        val cycleDay = resolveCycleDay(date, prediction)
+        CalendarDayRenderModel(
+            date = date,
+            isCurrentMonth = YearMonth.from(date) == yearMonth,
+            isToday = date == today,
+            isFuture = date.isAfter(today),
+            state = state,
+            cycleDay = cycleDay,
+            log = logsByDate[date],
+            isSelectedInEditMode = date in editSelectedDates,
+        )
+    }
+}
+
+fun resolveCellState(
+    date: LocalDate,
+    today: LocalDate,
+    loggedPeriodDates: Set<LocalDate>,
+    prediction: CyclePrediction,
+): CalendarCellState {
+    if (date in loggedPeriodDates) {
+        return CalendarCellState.PERIOD_LOGGED
+    }
+    if (!prediction.hasPeriodData) {
+        return CalendarCellState.NONE
+    }
+
+    if (prediction.ovulationDate == date) {
+        return CalendarCellState.OVULATION
+    }
+    if (prediction.fertileWindowStart != null &&
+        prediction.fertileWindowEnd != null &&
+        !date.isBefore(prediction.fertileWindowStart) &&
+        !date.isAfter(prediction.fertileWindowEnd)
+    ) {
+        return CalendarCellState.FERTILE
+    }
+
+    prediction.analyzedCycles.forEach { cycle ->
+        if (cycle.ovulationDate == date) return CalendarCellState.OVULATION
+        if (cycle.fertileWindow != null && date in cycle.fertileWindow!!) return CalendarCellState.FERTILE
+    }
+
+    if (prediction.isOverdue &&
+        prediction.nextPeriodStart != null &&
+        !date.isBefore(prediction.nextPeriodStart) &&
+        !date.isAfter(today)
+    ) {
+        return CalendarCellState.OVERDUE
+    }
+
+    prediction.projectedCycles.forEach { proj ->
+        if (!date.isBefore(proj.periodStartDate) && !date.isAfter(proj.periodEndDate)) {
+            return CalendarCellState.PERIOD_PREDICTED
+        }
+        if (proj.ovulationDate == date) {
+            return CalendarCellState.OVULATION
+        }
+        if (date in proj.fertileWindow) {
+            return CalendarCellState.FERTILE
+        }
+    }
+
+    return CalendarCellState.NONE
+}
+
+fun resolveCycleDay(date: LocalDate, prediction: CyclePrediction): Int? {
+    if (!prediction.hasPeriodData) return null
+    val matchingHistorical = prediction.analyzedCycles.lastOrNull { cycle ->
+        !date.isBefore(cycle.startDate) && (cycle.endDate == null || !date.isAfter(cycle.endDate))
+    }
+    if (matchingHistorical != null) {
+        val effNext = prediction.effectiveNextPeriodStart
+        if (matchingHistorical == prediction.currentCycle && effNext != null && !date.isBefore(effNext)) {
+            // Fall through to projected cycles
+        } else {
+            return ChronoUnit.DAYS.between(matchingHistorical.startDate, date).toInt() + 1
+        }
+    }
+    val matchingProjected = prediction.projectedCycles.firstOrNull { proj ->
+        !date.isBefore(proj.startDate) && !date.isAfter(proj.endDate)
+    }
+    if (matchingProjected != null) {
+        return ChronoUnit.DAYS.between(matchingProjected.startDate, date).toInt() + 1
+    }
+    return null
+}
+
 @Composable
 fun MonthCalendarGrid(
     yearMonth: YearMonth,
@@ -106,6 +232,8 @@ fun MonthCalendarGrid(
     dayModels: List<CalendarDayRenderModel>,
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    cellTestTagPrefix: String? = TestTags.CALENDAR_DAY_PREFIX,
+    gridTestTag: String? = TestTags.CALENDAR_GRID,
 ) {
     val locale = LocalLocale.current.platformLocale
     val orderedDays = remember(weekStartDay) {
@@ -135,7 +263,7 @@ fun MonthCalendarGrid(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .testTag(TestTags.CALENDAR_GRID),
+            .then(if (gridTestTag != null) Modifier.testTag(gridTestTag) else Modifier),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             orderedDays.forEach { dow ->
@@ -146,7 +274,7 @@ fun MonthCalendarGrid(
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 6.dp),
                 )
             }
         }
@@ -155,19 +283,20 @@ fun MonthCalendarGrid(
         weeks.forEach { week ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 week.forEach { cell ->
                     CalendarDayCell(
                         model = cell,
                         showCycleDayOverlay = showCycleDayOverlay,
                         editMode = editMode,
+                        cellTestTagPrefix = cellTestTagPrefix,
                         onClick = { onDayClick(cell.date) },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
@@ -177,6 +306,7 @@ private fun CalendarDayCell(
     model: CalendarDayRenderModel,
     showCycleDayOverlay: Boolean,
     editMode: Boolean,
+    cellTestTagPrefix: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -185,16 +315,18 @@ private fun CalendarDayCell(
 
     val bgColor = when {
         effectivePeriod -> palette.period
-        model.state == CalendarCellState.PERIOD_PREDICTED -> palette.predictedPeriod.copy(alpha = 0.45f)
-        model.state == CalendarCellState.OVULATION -> palette.ovulation.copy(alpha = 0.16f)
-        model.state == CalendarCellState.FERTILE -> palette.fertile.copy(alpha = 0.18f)
+        model.state == CalendarCellState.PERIOD_PREDICTED -> palette.periodSoft.copy(alpha = 0.85f)
+        model.state == CalendarCellState.OVULATION -> palette.ovulationSoft
+        model.state == CalendarCellState.FERTILE -> palette.fertileSoft.copy(alpha = 0.85f)
         model.state == CalendarCellState.OVERDUE -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+        model.isToday -> palette.lutealSoft.copy(alpha = 0.7f)
         else -> Color.Transparent
     }
 
     val textColor = when {
         effectivePeriod -> palette.onPeriod
-        !model.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        !model.isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.36f)
+        model.state == CalendarCellState.OVULATION -> palette.ovulation
         else -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -230,8 +362,8 @@ private fun CalendarDayCell(
         markersPart,
     ).filter { it.isNotBlank() }.joinToString(" | ")
 
-    val shape = RoundedCornerShape(10.dp)
-    val predictedBorderColor = palette.period.copy(alpha = 0.8f)
+    val shape = RoundedCornerShape(14.dp)
+    val predictedBorderColor = palette.period.copy(alpha = 0.72f)
     val ovulationBorderColor = palette.ovulation
     val todayBorderColor = MaterialTheme.colorScheme.primary
 
@@ -244,9 +376,9 @@ private fun CalendarDayCell(
                 if (!effectivePeriod && model.state == CalendarCellState.PERIOD_PREDICTED) {
                     drawRoundRect(
                         color = predictedBorderColor,
-                        cornerRadius = CornerRadius(10.dp.toPx()),
+                        cornerRadius = CornerRadius(14.dp.toPx()),
                         style = Stroke(
-                            width = 1.5.dp.toPx(),
+                            width = 1.4.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f), 0f),
                         ),
                     )
@@ -258,13 +390,16 @@ private fun CalendarDayCell(
                     !effectivePeriod && model.state == CalendarCellState.OVULATION ->
                         Modifier.border(1.5.dp, ovulationBorderColor, shape)
                     editMode && model.isCurrentMonth && !model.isFuture ->
-                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                        Modifier.border(1.dp, palette.paperBorder, shape)
                     else -> Modifier
                 },
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 3.dp, horizontal = 2.dp)
-            .testTag(TestTags.CALENDAR_DAY_PREFIX + model.date.toString())
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+            .then(
+                if (cellTestTagPrefix != null) Modifier.testTag(cellTestTagPrefix + model.date.toString())
+                else Modifier,
+            )
             .semantics { contentDescription = a11yDescription },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -275,7 +410,11 @@ private fun CalendarDayCell(
             Text(
                 text = model.date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (model.isToday || effectivePeriod) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (model.isToday || effectivePeriod || model.state == CalendarCellState.OVULATION) {
+                    FontWeight.Bold
+                } else {
+                    FontWeight.Medium
+                },
                 color = textColor,
             )
 
@@ -284,7 +423,7 @@ private fun CalendarDayCell(
                     text = "ZT ${model.cycleDay}",
                     fontSize = 9.sp,
                     lineHeight = 10.sp,
-                    color = if (effectivePeriod) palette.onPeriod.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (effectivePeriod) palette.onPeriod.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
@@ -300,7 +439,7 @@ private fun CalendarDayCell(
                         val dotColor = when {
                             effectivePeriod -> palette.onPeriod
                             token == "FLOW" -> palette.period
-                            token == "SYMPTOM" -> MaterialTheme.colorScheme.tertiary
+                            token == "SYMPTOM" -> palette.lutealWarm
                             token == "MOOD" -> MaterialTheme.colorScheme.primary
                             token == "BBT" || token == "FERTILITY" -> palette.ovulation
                             else -> MaterialTheme.colorScheme.secondary
@@ -333,19 +472,18 @@ fun CalendarLegendCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalLunaCycleColors.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+    JournalPaperCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag(TestTags.CALENDAR_LEGEND_CARD),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 LegendChip(color = palette.period, label = stringResource(R.string.calendar_legend_period), filled = true)
-                LegendChip(color = palette.predictedPeriod, label = stringResource(R.string.calendar_legend_predicted), filled = false)
+                LegendChip(color = palette.period, label = stringResource(R.string.calendar_legend_predicted), filled = false)
                 LegendChip(color = palette.fertile, label = stringResource(R.string.calendar_legend_fertile), filled = true)
                 LegendChip(color = palette.ovulation, label = stringResource(R.string.calendar_legend_ovulation), filled = false)
                 LegendChip(color = MaterialTheme.colorScheme.primary, label = stringResource(R.string.calendar_legend_today), filled = false)
@@ -411,8 +549,8 @@ fun MonthYearPickerDialog(
                     }
                     Text(
                         text = selectedYear.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     IconButton(onClick = { selectedYear += 1 }) {
                         Icon(Icons.Default.ChevronRight, contentDescription = null)
@@ -463,18 +601,20 @@ fun DayDetailSheet(
     onTogglePeriod: () -> Unit,
     onEditLog: () -> Unit,
 ) {
+    val palette = LocalLunaCycleColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = palette.paperCard,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 22.dp, vertical = 8.dp)
+                .padding(bottom = 26.dp)
                 .testTag(TestTags.DAY_DETAIL_SHEET),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -483,12 +623,11 @@ fun DayDetailSheet(
             ) {
                 Text(
                     text = formatLocalDate(date),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.Icons.Default.Close,
+                        imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.action_close),
                     )
                 }
@@ -498,25 +637,27 @@ fun DayDetailSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (cycleDay != null) {
                         Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = MaterialTheme.shapes.small,
+                            color = palette.lutealSoft,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, palette.paperBorder),
                         ) {
                             Text(
                                 text = stringResource(R.string.cycle_day_full, cycleDay),
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             )
                         }
                     }
                     if (phase != null) {
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = MaterialTheme.shapes.small,
+                            color = palette.fertileSoft,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, palette.fertile.copy(alpha = 0.3f)),
                         ) {
                             Text(
                                 text = stringResource(phase.labelRes()),
                                 style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                             )
                         }
                     }
@@ -525,7 +666,7 @@ fun DayDetailSheet(
 
             if (isFuture) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -535,7 +676,7 @@ fun DayDetailSheet(
                         text = stringResource(R.string.day_detail_future_notice),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(14.dp),
                     )
                 }
             } else {
@@ -594,20 +735,23 @@ fun DayLogSummaryCard(
     temperatureUnit: TemperatureUnit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalLunaCycleColors.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
+        border = BorderStroke(1.dp, palette.paperBorder),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             log.flow?.let { flow ->
                 Text(
                     text = "${stringResource(R.string.daily_log_flow_section)}: ${stringResource(flow.labelRes())}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
+                    color = palette.period,
                 )
             }
             if (log.symptoms.isNotEmpty()) {
@@ -628,6 +772,7 @@ fun DayLogSummaryCard(
                 Text(
                     text = "BBT: ${formatBbt(bbt, temperatureUnit)}",
                     style = MaterialTheme.typography.bodyMedium,
+                    color = palette.ovulation,
                 )
             }
             log.cervicalMucus?.let { mucus ->

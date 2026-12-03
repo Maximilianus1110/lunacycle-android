@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import de.lunacycle.app.R
+import de.lunacycle.app.ui.components.BotanicalScreenBackdrop
 import de.lunacycle.app.ui.test.TestTags
 import de.lunacycle.app.ui.util.descRes
 import de.lunacycle.app.ui.util.formatLocalDate
@@ -112,139 +113,155 @@ fun OnboardingScreen(
         enableReminder = granted
     }
 
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag(TestTags.ONBOARDING_SCREEN),
-        bottomBar = {
-            Surface(tonalElevation = 2.dp) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    BotanicalScreenBackdrop(modifier = modifier) {
+        Scaffold(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag(TestTags.ONBOARDING_SCREEN),
+            bottomBar = {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 1.dp,
                 ) {
-                    if (step > 0) {
-                        OutlinedButton(
-                            onClick = { step -= 1 },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.action_back))
-                        }
-                    }
-
-                    when (step) {
-                        0 -> Button(
-                            onClick = { step = 1 },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag(TestTags.ONBOARDING_WELCOME_NEXT_BTN),
-                        ) {
-                            Text(stringResource(R.string.action_next))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (step > 0) {
+                            OutlinedButton(
+                                onClick = { step -= 1 },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.action_back))
+                            }
                         }
 
-                        1 -> Button(
-                            onClick = { step = 2 },
-                            enabled = disclaimerAccepted,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag(TestTags.ONBOARDING_DISCLAIMER_NEXT_BTN),
-                        ) {
-                            Text(stringResource(R.string.action_next))
-                        }
+                        when (step) {
+                            0 -> Button(
+                                onClick = { step = 1 },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(TestTags.ONBOARDING_WELCOME_NEXT_BTN),
+                            ) {
+                                Text(stringResource(R.string.action_next))
+                            }
 
-                        2 -> Button(
-                            onClick = { step = 3 },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag(TestTags.ONBOARDING_NEXT_BTN),
-                        ) {
-                            Text(stringResource(R.string.action_next))
-                        }
+                            1 -> Button(
+                                onClick = { step = 2 },
+                                enabled = disclaimerAccepted,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(TestTags.ONBOARDING_DISCLAIMER_NEXT_BTN),
+                            ) {
+                                Text(stringResource(R.string.action_next))
+                            }
 
-                        3 -> Button(
-                            onClick = {
-                                val cycle = cycleLengthText.toIntOrNull()
-                                val period = periodLengthText.toIntOrNull()
-                                val luteal = lutealLengthText.toIntOrNull()
-                                val dateInvalid = lastPeriodDate != null && DateValidator.isFutureDate(lastPeriodDate!!, today)
-                                val boundsInvalid = cycle == null || period == null || luteal == null ||
-                                    DateValidator.validateProfileLengths(cycle, period, luteal) is ValidationResult.Invalid
-                                when {
-                                    dateInvalid -> profileErrorRes = R.string.onboarding_error_future_date
-                                    boundsInvalid -> profileErrorRes = R.string.onboarding_error_bounds
-                                    else -> {
-                                        profileErrorRes = null
-                                        step = 4
+                            2 -> Button(
+                                onClick = { step = 3 },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(TestTags.ONBOARDING_NEXT_BTN),
+                            ) {
+                                Text(stringResource(R.string.action_next))
+                            }
+
+                            3 -> Button(
+                                onClick = {
+                                    val cycle = cycleLengthText.toIntOrNull()
+                                    val period = periodLengthText.toIntOrNull()
+                                    val luteal = lutealLengthText.toIntOrNull()
+                                    val dateInvalid = lastPeriodDate != null && DateValidator.isFutureDate(lastPeriodDate!!, today)
+                                    val boundsInvalid = cycle == null || period == null || luteal == null ||
+                                        DateValidator.validateProfileLengths(cycle, period, luteal) is ValidationResult.Invalid
+                                    when {
+                                        dateInvalid -> profileErrorRes = R.string.onboarding_error_future_date
+                                        boundsInvalid -> profileErrorRes = R.string.onboarding_error_bounds
+                                        else -> {
+                                            profileErrorRes = null
+                                            step = 4
+                                        }
                                     }
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag(TestTags.ONBOARDING_NEXT_BTN),
-                        ) {
-                            Text(stringResource(R.string.action_next))
-                        }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(TestTags.ONBOARDING_NEXT_BTN),
+                            ) {
+                                Text(stringResource(R.string.action_next))
+                            }
 
-                        else -> Button(
-                            onClick = {
-                                val cycle = DateValidator.clampCycleLength(
-                                    cycleLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_CYCLE_LENGTH_DAYS,
-                                )
-                                val period = DateValidator.clampPeriodLength(
-                                    periodLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_PERIOD_LENGTH_DAYS,
-                                )
-                                val luteal = DateValidator.clampLutealPhase(
-                                    lutealLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS,
-                                )
-                                onComplete(
-                                    selectedGoal,
-                                    lastPeriodDate,
-                                    cycle,
-                                    period,
-                                    luteal,
-                                    selectedLanguage,
-                                    enableReminder,
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag(TestTags.ONBOARDING_FINISH_BTN),
-                        ) {
-                            Text(stringResource(R.string.action_finish))
+                            else -> Button(
+                                onClick = {
+                                    val cycle = DateValidator.clampCycleLength(
+                                        cycleLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_CYCLE_LENGTH_DAYS,
+                                    )
+                                    val period = DateValidator.clampPeriodLength(
+                                        periodLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_PERIOD_LENGTH_DAYS,
+                                    )
+                                    val luteal = DateValidator.clampLutealPhase(
+                                        lutealLengthText.toIntOrNull() ?: CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS,
+                                    )
+                                    onComplete(
+                                        selectedGoal,
+                                        lastPeriodDate,
+                                        cycle,
+                                        period,
+                                        luteal,
+                                        selectedLanguage,
+                                        enableReminder,
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag(TestTags.ONBOARDING_FINISH_BTN),
+                            ) {
+                                Text(stringResource(R.string.action_finish))
+                            }
                         }
                     }
                 }
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            LinearProgressIndicator(
-                progress = { (step + 1) / 5f },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                LinearProgressIndicator(
+                    progress = { (step + 1) / 5f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-            when (step) {
-                0 -> {
-                    Text(
-                        text = stringResource(R.string.onboarding_welcome_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                when (step) {
+                    0 -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            de.lunacycle.app.ui.components.BotanicalPhaseIllustration(
+                                phase = de.lunacycle.core.domain.model.CyclePhase.FOLLICULAR,
+                                modifier = Modifier.height(72.dp).width(72.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.onboarding_welcome_title),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     Text(
                         text = stringResource(R.string.onboarding_welcome_subtitle),
                         style = MaterialTheme.typography.bodyLarge,
@@ -521,6 +538,7 @@ fun OnboardingScreen(
                 }
             }
         }
+    }
     }
 
     if (showDatePicker) {

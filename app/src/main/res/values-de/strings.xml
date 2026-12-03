@@ -112,6 +112,14 @@
     <string name="today_insight_long_bleeding_body">Blutungen über 8 Tage können gelegentlich vorkommen; bei wiederholtem Auftreten empfiehlt sich eine ärztliche Abklärung.</string>
     <string name="today_insight_variability_title">Schwankende Zykluslänge</string>
     <string name="today_insight_variability_body">Deine Zyklen schwanken um ±%1$d Tage. Temperatur oder LH-Tests können die Eisprung-Schätzung verfeinern.</string>
+    <string name="today_journal_subtitle">Dein achtsames Zyklus-Journal</string>
+    <string name="today_calendar_card_title">Dein Monat im Blick</string>
+    <string name="today_calendar_open_full">Großer Kalender</string>
+    <string name="today_phase_poem_menstruation">Innerer Winter — Eine sanfte Einladung zum Loslassen, Ausruhen und Nachspüren.</string>
+    <string name="today_phase_poem_follicular">Innerer Frühling — Frische Kraft erwacht behutsam wie junge Blätter im Morgenlicht.</string>
+    <string name="today_phase_poem_ovulation">Innerer Sommer — Strahlend, offen und verbunden in der Mitte deines Zyklus.</string>
+    <string name="today_phase_poem_luteal">Innerer Herbst — Erdende Wärme, ruhiger Rückzug und liebevolle Selbstfürsorge.</string>
+    <string name="today_phase_poem_empty">Jeder Zyklus erzählt seine eigene leise Geschichte — beginne ganz in deinem Tempo.</string>
 
     <!-- Calendar -->
     <string name="calendar_today_btn">Heute</string>

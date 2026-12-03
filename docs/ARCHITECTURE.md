@@ -53,3 +53,17 @@ flowchart TD
 - [`MainActivity`](../app/src/main/kotlin/de/lunacycle/app/MainActivity.kt) extends `AppCompatActivity` (for `AppCompatDelegate.setApplicationLocales` compatibility down to API 26), installs the splash screen, enables edge-to-edge, synchronizes `WindowManager.LayoutParams.FLAG_SECURE`, and attaches a `ProcessLifecycleOwner` observer for PIN lock timeouts while ignoring `isChangingConfigurations`.
 - [`AppRoute`](../app/src/main/kotlin/de/lunacycle/app/navigation/Routes.kt) uses `@Serializable` type-safe Navigation Compose destinations: `Onboarding`, `Today`, `Calendar`, `Insights`, `History`, `Settings`, `Knowledge`.
 - [`LunaCycleViewModel`](../app/src/main/kotlin/de/lunacycle/app/ui/state/LunaCycleViewModel.kt) combines reactive Room and DataStore flows into `LunaCycleUiState`, triggers `PredictionEngine.predict(...)`, and reconciles WorkManager reminders when settings or cycle data change.
+
+### Design System (`ui/theme`, `ui/components`)
+
+- [`Color.kt`](../app/src/main/kotlin/de/lunacycle/app/ui/theme/Color.kt) defines the botanical light/dark Material 3 schemes (linen background, terracotta primary, sage secondary, sand tertiary) plus the extended `LunaCyclePalette` exposed via `LocalLunaCycleColors` (`period`, `periodSoft`, `fertile`, `ovulation`, `luteal`, `paperCard`, `paperBorder`, `botanicalLeaf`, `botanicalPetal`, `botanicalGold`, …).
+- [`Type.kt`](../app/src/main/kotlin/de/lunacycle/app/ui/theme/Type.kt) pairs Serif display/headline/title styles with Sans-Serif body text and defines `LunaCycleShapes` (rounded "pebble" corners).
+- [`Theme.kt`](../app/src/main/kotlin/de/lunacycle/app/ui/theme/Theme.kt) only applies Android dynamic color when `UserSettings.dynamicColorEnabled` is `true` (default `false`).
+- [`BotanicalArtwork.kt`](../app/src/main/kotlin/de/lunacycle/app/ui/components/BotanicalArtwork.kt) provides Canvas-drawn `BotanicalPhaseIllustration`, `BotanicalScreenBackdrop`, `JournalPaperCard`, `PebbleChoiceTile`, and `BotanicalSectionDivider`, reused by every screen.
+- [`CalendarComponents.kt`](../app/src/main/kotlin/de/lunacycle/app/ui/components/CalendarComponents.kt) exposes shared helpers (`computeLoggedPeriodDates`, `buildMonthCells`, `resolveCellState`, `resolveCycleDay`) and `MonthCalendarGrid(cellTestTagPrefix, gridTestTag)`, so the same grid renders both in the `Calendar` tab and embedded in `TodayScreen` without test-tag collisions (`calendar_day_*` vs. `today_calendar_day_*`).
+
+---
+
+## 5. CI, Signing & Updates
+
+[`android-ci-release.yml`](../.github/workflows/android-ci-release.yml) runs tests, lint and `assembleDebug`, then builds `:app:assembleRelease` with `-Plunacycle.versionCode=$((100 + GITHUB_RUN_NUMBER))` and `-Plunacycle.versionName` (read in [`app/build.gradle.kts`](../app/build.gradle.kts)). When the four signing secrets are present, the release APK is signed with the persistent keystore, enabling in-place updates; otherwise a debug-signed APK is published as fallback. `aapt2` verifies the package name and absence of network permissions, `apksigner verify --print-certs` prints the signing certificate, and `softprops/action-gh-release@v2` updates the rolling `latest` release (`LunaCycle.apk` + `LunaCycle.apk.sha256`).

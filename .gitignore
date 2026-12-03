@@ -9,6 +9,7 @@
 .local/
 .m2/
 .profile
+Maximilianus1110/
 dist/
 *.apk
 
@@ -33,3 +34,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Local release signing material (never commit)
+/.android-release/

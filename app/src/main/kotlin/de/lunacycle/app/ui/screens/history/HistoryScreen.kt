@@ -1,5 +1,6 @@
 package de.lunacycle.app.ui.screens.history
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,8 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,15 +46,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.lunacycle.app.R
+import de.lunacycle.app.ui.components.BotanicalScreenBackdrop
 import de.lunacycle.app.ui.components.DayLogSummaryCard
+import de.lunacycle.app.ui.components.JournalPaperCard
 import de.lunacycle.app.ui.state.LunaCycleUiState
 import de.lunacycle.app.ui.test.TestTags
+import de.lunacycle.app.ui.theme.LocalLunaCycleColors
 import de.lunacycle.app.ui.util.formatLocalDate
 import de.lunacycle.app.ui.util.labelRes
 import de.lunacycle.core.domain.engine.ValidationResult
@@ -96,10 +102,17 @@ fun HistoryScreen(
             .sortedByDescending { it.date }
     }
 
+    BotanicalScreenBackdrop {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.history_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.history_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -121,6 +134,7 @@ fun HistoryScreen(
                 },
             )
         },
+        containerColor = Color.Transparent,
         modifier = modifier
             .fillMaxSize()
             .testTag(TestTags.HISTORY_SCREEN),
@@ -179,9 +193,11 @@ fun HistoryScreen(
                     )
                 } else {
                     filteredLogs.forEach { log ->
-                        Card(
-                            onClick = { onOpenDailyLog(log.date) },
-                            modifier = Modifier.fillMaxWidth(),
+                        JournalPaperCard(
+                            cornerRadius = 20.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenDailyLog(log.date) },
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
@@ -200,8 +216,8 @@ fun HistoryScreen(
             // Cycle Timeline (F36, F33)
             Text(
                 text = stringResource(R.string.history_cycles_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
             )
 
             Column(
@@ -211,8 +227,8 @@ fun HistoryScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 state.prediction.analyzedCycles.asReversed().forEach { cycle ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                    JournalPaperCard(
+                        cornerRadius = 22.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag(TestTags.HISTORY_CYCLE_ITEM_PREFIX + cycle.cycleIndex),
@@ -261,7 +277,12 @@ fun HistoryScreen(
                                 .toFloat()
                             LinearProgressIndicator(
                                 progress = { (cycle.periodLengthDays / barDenominator).coerceIn(0.05f, 1f) },
-                                modifier = Modifier.fillMaxWidth(),
+                                color = LocalLunaCycleColors.current.period,
+                                trackColor = LocalLunaCycleColors.current.periodSoft,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(50)),
                             )
                         }
                     }
@@ -271,12 +292,12 @@ fun HistoryScreen(
             // Period Episodes CRUD (F20)
             Text(
                 text = stringResource(R.string.history_episodes_section),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
             )
 
             state.episodes.sortedByDescending { it.startDate }.forEach { episode ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                JournalPaperCard(cornerRadius = 20.dp, modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -316,6 +337,7 @@ fun HistoryScreen(
                 }
             }
         }
+    }
     }
 
     if (showEpisodeDialog) {

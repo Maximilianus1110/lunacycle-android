@@ -11,6 +11,12 @@ Dieses Handbuch beschreibt die Nutzung von **LunaCycle** (`de.lunacycle.app`) au
 3. Bestätige ggf. die Android-Sicherheitsabfrage *„Installation aus dieser Quelle zulassen“*.
 4. Optional kannst du die Integrität vorab mit der Datei `LunaCycle.apk.sha256` vom selben GitHub-Release prüfen (`sha256sum -c LunaCycle.apk.sha256`).
 
+### App aktualisieren
+
+Lade einfach die neueste `LunaCycle.apk` über denselben Link herunter und installiere sie — Android bietet **„Aktualisieren“** an, deine Daten bleiben erhalten. Möglich ist das, weil jeder Build mit demselben Release-Schlüssel signiert ist und einen höheren `versionCode` erhält.
+
+*Einmaliger Sonderfall:* War noch eine ältere, debug-signierte Version installiert, meldet Android „App nicht installiert / Paket steht in Konflikt“. Sichere dann zuerst deine Daten per JSON-Backup (Abschnitt 7), deinstalliere die alte Version, installiere die neue und importiere das Backup.
+
 ---
 
 ## 2. Erster Start & Onboarding
@@ -28,7 +34,8 @@ Beim ersten App-Start führt dich ein 5-schrittiges Onboarding durch die Einrich
 
 ## 3. Heute-Dashboard
 
-- **Zyklusring:** Zeigt deinen aktuellen Zyklustag (`ZT N`) und die aktuelle Zyklusphase (*Menstruation*, *Follikelphase*, *Eisprungphase*, *Lutealphase*).
+- **Botanische Stimmungskarte:** Zeigt eine Illustration passend zur aktuellen Zyklusphase (Mondsichel mit Tropfen, aufkeimender Salbeizweig, blühende Blüte, goldener Erntezweig), deinen Zyklustag (`ZT N`) in großer Serifenschrift, die Phase (*Menstruation*, *Follikelphase*, *Eisprungphase*, *Lutealphase*), ein Fortschrittsband und einen kurzen poetischen Tagesbegleiter („Innerer Winter/Frühling/Sommer/Herbst“).
+- **Monatskalender direkt auf der Startseite:** Die Karte *„Dein Monat im Blick“* zeigt den aktuellen Monat mit denselben Markierungen wie die Kalenderansicht. Mit den Pfeilen wechselst du den Monat; ein Tipp auf einen Tag öffnet das Tages-Detail-Sheet (Periodentag markieren oder Tages-Log öffnen). *„Großer Kalender“* springt zum Kalender-Tab mit Legende und Mehrtages-Bearbeitung.
 - **Prognose & Konfidenz:** Zeigt die verbleibenden Tage bis zur erwarteten Periode (bzw. *„X Tage überfällig“* ohne negative Werte), das geschätzte fruchtbare Fenster, das Eisprung-Datum (mit Bestätigung bei erkanntem BBT-Anstieg oder LH-Peak) sowie die statistische Sicherheit.
 - **1-Tap Perioden-Button:** *„Periode gestartet“* / *„Periode beendet“* protokolliert den heutigen Tag mit sofortiger *„Rückgängig“*-Option in der Snackbar.
 - **Diskreter Startbildschirm:** Über das Augensymbol oben rechts (oder in den Einstellungen) werden explizite Zyklusbegriffe auf dem Heute-Bildschirm ausgeblendet, bis du auf die Karte tippst.
@@ -69,5 +76,6 @@ Im Tages-Log (`DailyLogSheet`) erfasst du pro Tag:
 - **PIN & Biometrie:** Lege in den Einstellungen eine 4–6-stellige PIN fest, wähle den Sperr-Timeout (*Sofort*, *1 Minute*, *5 Minuten*) und aktiviere optional Fingerabdruck/Gesichtserkennung. Bei 5 Fehlversuchen greift eine 30-Sekunden-Sperre.
 - **Screenshots blockieren (`FLAG_SECURE`):** Verhindert Screenshots und maskiert den App-Inhalt in der Android-App-Übersicht.
 - **JSON-Backup (SAF):** Exportiere alle Zyklen, Tages-Logs und Einstellungen über den Android-Dateidialog — optional mit Passwort per AES-256-GCM verschlüsselt. Beim Import wählst du nach einer Vorschau zwischen *Ersetzen* und *Zusammenführen (Merge)*.
+- **Darstellung:** Hell/Dunkel/System-Design. *Dynamische Farben* (Material You, ab Android 12) sind standardmäßig deaktiviert, damit die warme botanische Farbpalette erhalten bleibt, und lassen sich unter *Einstellungen → Darstellung* einschalten.
 - **CSV-Export:** Erstellt eine UTF-8-BOM-CSV-Datei (kompatibel mit Excel/LibreOffice) als Übersicht für Arztbesuche.
 - **Alle Daten löschen:** Löscht nach doppelter Bestätigung lokal alle Datenbankeinträge, Einstellungen, Erinnerungs-Jobs und die PIN.

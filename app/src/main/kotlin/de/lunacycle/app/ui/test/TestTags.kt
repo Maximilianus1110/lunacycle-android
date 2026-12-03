@@ -49,6 +49,12 @@ object TestTags {
     const val TODAY_INSIGHT_DISMISS_BTN = "today_insight_dismiss_btn"
     const val TODAY_DISCREET_TOGGLE = "today_discreet_toggle"
     const val TODAY_DISCREET_MASK = "today_discreet_mask"
+    const val TODAY_CALENDAR_CARD = "today_calendar_card"
+    const val TODAY_CALENDAR_MONTH_LABEL = "today_calendar_month_label"
+    const val TODAY_CALENDAR_PREV_BTN = "today_calendar_prev_btn"
+    const val TODAY_CALENDAR_NEXT_BTN = "today_calendar_next_btn"
+    const val TODAY_CALENDAR_OPEN_FULL_BTN = "today_calendar_open_full_btn"
+    const val TODAY_CALENDAR_DAY_PREFIX = "today_calendar_day_"
 
     // Calendar & Day Detail
     const val CALENDAR_SCREEN = "calendar_screen"

@@ -269,6 +269,57 @@ class Tier1AppUiE2eTest {
     }
 
     @Test
+    fun homeScreenEmbedsInteractiveMonthlyCalendarWithNavigationDayDetailAndFullCalendarJump() {
+        val c = setupContainer(LocalDate.of(2026, 5, 15)) {
+            settingsRepository.updateSettings {
+                UserSettings(onboardingCompleted = true, disclaimerAccepted = true)
+            }
+            cycleRepository.upsertPeriodEpisode(
+                PeriodEpisode(startDate = LocalDate.of(2026, 5, 1), endDate = LocalDate.of(2026, 5, 5)),
+            )
+        }
+
+        // Botanical palette must not be overridden by Material You by default
+        assertFalse(UserSettings().dynamicColorEnabled)
+        assertFalse(runBlocking { c.settingsRepository.observeSettings().first() }.dynamicColorEnabled)
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithTag(TestTags.TODAY_SCREEN).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_CARD).performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_MONTH_LABEL).assertTextContains("Mai", substring = true)
+
+            // Logged period day is marked inside the Home calendar
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_DAY_PREFIX + "2026-05-01")
+                .assert(hasContentDescriptionSubstring("PERIOD_LOGGED"))
+
+            // Month navigation
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_NEXT_BTN).performClick()
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_MONTH_LABEL).assertTextContains("Juni", substring = true)
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_PREV_BTN).performClick()
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_MONTH_LABEL).assertTextContains("Mai", substring = true)
+
+            // Tapping a day opens the day detail sheet
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_DAY_PREFIX + "2026-05-11").performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_SHEET).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription("Schließen").performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithTag(TestTags.DAY_DETAIL_SHEET).fetchSemanticsNodes().isEmpty()
+            }
+
+            // Jump to the dedicated calendar tab
+            composeRule.onNodeWithTag(TestTags.TODAY_CALENDAR_OPEN_FULL_BTN).performScrollTo().performClick()
+            composeRule.waitUntil(timeoutMillis = 3_000) {
+                composeRule.onAllNodesWithTag(TestTags.CALENDAR_SCREEN).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(TestTags.CALENDAR_SCREEN).assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun dailyLogSupportsSpottingWithoutPeriodNfpFieldsCopyYesterdayAndDelete() {
         val c = setupContainer(LocalDate.of(2026, 5, 15)) {
             settingsRepository.updateSettings {

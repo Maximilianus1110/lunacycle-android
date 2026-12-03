@@ -39,7 +39,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +66,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import de.lunacycle.app.R
+import de.lunacycle.app.ui.components.BotanicalScreenBackdrop
+import de.lunacycle.app.ui.components.BotanicalSectionDivider
 import de.lunacycle.app.ui.state.LunaCycleUiState
 import de.lunacycle.app.ui.test.TestTags
 import de.lunacycle.app.ui.util.labelRes
@@ -196,6 +197,7 @@ fun SettingsScreen(
         }
     }
 
+    BotanicalScreenBackdrop {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -206,8 +208,8 @@ fun SettingsScreen(
     ) {
         Text(
             text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
         )
 
         // 1. Reminders Section (F40-F45)
@@ -387,7 +389,7 @@ fun SettingsScreen(
             testTag = TestTags.SETTINGS_DISCREET_NOTIF_SWITCH,
         )
 
-        HorizontalDivider()
+        BotanicalSectionDivider()
 
         // 2. Tracking & Calendar (F11, F15, F55)
         SectionHeader(stringResource(R.string.settings_section_tracking))
@@ -448,7 +450,7 @@ fun SettingsScreen(
             }
         }
 
-        HorizontalDivider()
+        BotanicalSectionDivider()
 
         // 3. Privacy & App Lock (F47, F48)
         SectionHeader(stringResource(R.string.settings_section_privacy))
@@ -510,7 +512,7 @@ fun SettingsScreen(
             testTag = TestTags.SETTINGS_FLAG_SECURE_SWITCH,
         )
 
-        HorizontalDivider()
+        BotanicalSectionDivider()
 
         // 4. Backup & Export (F49-F51)
         SectionHeader(stringResource(R.string.settings_section_backup))
@@ -566,7 +568,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_export_csv))
         }
 
-        HorizontalDivider()
+        BotanicalSectionDivider()
 
         // 5. Appearance & Language (F53, F54)
         SectionHeader(stringResource(R.string.settings_section_appearance))
@@ -611,7 +613,7 @@ fun SettingsScreen(
             )
         }
 
-        HorizontalDivider()
+        BotanicalSectionDivider()
 
         // 6. Education & Reset (F52, F57)
         SectionHeader(stringResource(R.string.settings_section_knowledge))
@@ -645,6 +647,7 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
     }
 
     if (showPinSetupDialog) {
@@ -830,8 +833,7 @@ fun SettingsScreen(
 private fun SectionHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.primary,
     )
 }

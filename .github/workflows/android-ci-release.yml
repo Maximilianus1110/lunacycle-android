@@ -59,11 +59,20 @@ jobs:
           }
           trap cleanup EXIT
 
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="0.2.${GITHUB_RUN_NUMBER}"
+          fi
+          VERSION_CODE=$(( 100 + GITHUB_RUN_NUMBER ))
+          echo "version_code=${VERSION_CODE}" >> "${GITHUB_OUTPUT}"
+          echo "version_name=${VERSION_NAME}" >> "${GITHUB_OUTPUT}"
+
           if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
-            echo "Release signing secrets detected. Building signed release APK..."
+            echo "Release signing secrets detected. Building signed release APK (versionName=${VERSION_NAME}, versionCode=${VERSION_CODE})..."
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 -d > "${KEYSTORE_FILE}"
             export ANDROID_KEYSTORE_PATH="${KEYSTORE_FILE}"
-            ./gradlew :app:assembleRelease
+            ./gradlew :app:assembleRelease -Plunacycle.versionCode="${VERSION_CODE}" -Plunacycle.versionName="${VERSION_NAME}"
             RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
             if [ ! -f "${RELEASE_APK}" ]; then
               echo "ERROR: Expected signed release APK at ${RELEASE_APK} was not produced."
@@ -117,7 +126,7 @@ jobs:
             exit 1
           fi
 
-          "${APKSIGNER}" verify --verbose dist/LunaCycle.apk
+          "${APKSIGNER}" verify --print-certs --verbose dist/LunaCycle.apk
 
       - name: Upload test & lint reports on failure
         if: failure()
@@ -160,11 +169,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: LunaCycle Latest
+          name: LunaCycle Latest (v${{ steps.package_apk.outputs.version_name }})
           body: |
-            Automated build from commit `${{ github.sha }}` (signing mode: `${{ steps.package_apk.outputs.signing_mode }}`).
+            Automated build `v${{ steps.package_apk.outputs.version_name }}` (`versionCode=${{ steps.package_apk.outputs.version_code }}`) from commit `${{ github.sha }}` (signing mode: `${{ steps.package_apk.outputs.signing_mode }}`).
 
-            Direct APK download: `LunaCycle.apk`
+            Direct APK download: `LunaCycle.apk` — signed with persistent release key for seamless in-place Android updates.
             Verify integrity with `sha256sum -c LunaCycle.apk.sha256`.
           prerelease: false
           make_latest: true

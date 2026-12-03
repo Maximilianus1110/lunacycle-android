@@ -10,9 +10,9 @@
 
 Die aktuellste installierbare APK-Datei wird automatisch durch GitHub Actions bei jedem Push auf `main` erstellt und signiert:
 
-- **Direkt-Download (Latest Release):** [`LunaCycle.apk`](https://github.com/Maximilianus1110/lunacycle-android/releases/latest/download/LunaCycle.apk)
+- **Direkt-Download (Latest Release, nur `LunaCycle.apk`):** [`LunaCycle.apk`](https://github.com/Maximilianus1110/lunacycle-android/releases/latest/download/LunaCycle.apk)
 - **Alle Releases & Prüfsummen (`SHA-256`):** [GitHub Releases](https://github.com/Maximilianus1110/lunacycle-android/releases)
-- **Workflow Artifacts:** Unter [GitHub Actions](https://github.com/Maximilianus1110/lunacycle-android/actions) steht zusätzlich bei jedem Lauf das Artifact `LunaCycle-apk` bereit.
+- **Test-Builds (`dev` & Pull Requests):** Unter [GitHub Actions](https://github.com/Maximilianus1110/lunacycle-android/actions) steht bei jedem Lauf auf `dev` oder in einem PR das Artifact `LunaCycle-apk` (ausschließlich `LunaCycle.apk`) zum Vorab-Testen bereit. Ein neues öffentliches GitHub Release wird erst beim Merge nach `main` (oder per `v*`-Tag) erzeugt.
 
 > [!NOTE]
 > Installation auf Android: Lade `LunaCycle.apk` herunter, öffne die Datei auf deinem Gerät und erlaube bei Bedarf einmalig „Aus dieser Quelle installieren“.

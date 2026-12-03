@@ -1,5 +1,8 @@
 package de.lunacycle.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,6 +28,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FaceRetouchingNatural
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -56,6 +61,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -67,6 +73,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -95,12 +103,7 @@ import de.lunacycle.core.domain.model.TemperatureUnit
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-private fun FlowIntensity.icon(): ImageVector = when (this) {
-    FlowIntensity.SPOTTING -> Icons.Default.Grain
-    FlowIntensity.LIGHT -> Icons.Default.Opacity
-    FlowIntensity.MEDIUM -> Icons.Default.WaterDrop
-    FlowIntensity.HEAVY -> Icons.Default.Waves
-}
+private fun FlowIntensity.icon(): ImageVector = Icons.Default.WaterDrop
 
 private fun Symptom.icon(): ImageVector = when (this) {
     Symptom.CRAMPS -> Icons.Default.Waves
@@ -148,6 +151,72 @@ private fun MedicationTag.icon(): ImageVector = when (this) {
     MedicationTag.OTHER -> Icons.Default.Medication
 }
 
+@Composable
+private fun CollapsibleLogSection(
+    title: String,
+    expanded: Boolean,
+    selectedCount: Int,
+    accentColor: Color,
+    toggleTestTag: String,
+    onToggle: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val palette = LocalLunaCycleColors.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onToggle)
+                .padding(vertical = 6.dp, horizontal = 2.dp)
+                .testTag(toggleTestTag),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selectedCount > 0) {
+                    Surface(
+                        color = accentColor.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.daily_log_section_selected_count, selectedCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accentColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = palette.lutealWarm,
+                )
+            }
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                content()
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DailyLogSheet(
@@ -182,6 +251,10 @@ fun DailyLogSheet(
     var pillTaken by remember(date, existingLog) { mutableStateOf(existingLog?.pillTaken ?: false) }
     var selectedMeds by remember(date, existingLog) { mutableStateOf(existingLog?.medications ?: emptySet()) }
     var noteText by remember(date, existingLog) { mutableStateOf(existingLog?.note ?: "") }
+
+    // Multi-option sections start collapsed by default to keep daily logging calm and focused.
+    var showSymptomsSection by remember(date) { mutableStateOf(false) }
+    var showMoodsSection by remember(date) { mutableStateOf(false) }
     var showFertilitySection by remember(date, existingLog, showFertilityFieldsDefault) {
         mutableStateOf(
             showFertilityFieldsDefault ||
@@ -191,6 +264,7 @@ fun DailyLogSheet(
                 existingLog?.pregnancyTest != null,
         )
     }
+    var showIntimacySection by remember(date) { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val bbtParseResult = remember(bbtText, temperatureUnit) {
@@ -206,6 +280,18 @@ fun DailyLogSheet(
         else -> null
     }
 
+    val symptomsSelectedCount = selectedSymptoms.size + if (painLevel > 0) 1 else 0
+    val moodsSelectedCount = selectedMoods.size + if (energyLevel != null) 1 else 0
+    val fertilitySelectedCount = listOfNotNull(
+        selectedMucus,
+        bbtText.takeIf { it.isNotBlank() },
+        selectedLh,
+        selectedPregnancy,
+    ).size
+    val intimacySelectedCount = (if (selectedIntimacy != null) 1 else 0) +
+        (if (pillTaken) 1 else 0) +
+        selectedMeds.size
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -218,7 +304,7 @@ fun DailyLogSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
                 .testTag(TestTags.DAILY_LOG_SHEET),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -264,7 +350,7 @@ fun DailyLogSheet(
                 }
             }
 
-            // Flow section (F21)
+            // Flow section — simple 1–5 scale just like Energy Level (F21)
             Text(
                 text = stringResource(R.string.daily_log_flow_section),
                 style = MaterialTheme.typography.titleLarge,
@@ -276,7 +362,7 @@ fun DailyLogSheet(
                 FlowIntensity.entries.forEach { flow ->
                     PebbleChoiceTile(
                         selected = selectedFlow == flow,
-                        label = stringResource(flow.labelRes()),
+                        label = flow.level.toString(),
                         icon = flow.icon(),
                         accentColor = palette.period,
                         onClick = { selectedFlow = if (selectedFlow == flow) null else flow },
@@ -284,120 +370,135 @@ fun DailyLogSheet(
                     )
                 }
             }
-            if (selectedFlow == FlowIntensity.SPOTTING) {
+            selectedFlow?.let { flow ->
                 Text(
-                    text = stringResource(R.string.daily_log_spotting_note),
+                    text = stringResource(
+                        R.string.daily_log_flow_level_hint,
+                        flow.level,
+                        stringResource(flow.labelRes()),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.period,
                 )
-            }
-
-            BotanicalSectionDivider()
-
-            // Physical symptoms + pain slider (F22)
-            Text(
-                text = stringResource(R.string.daily_log_symptoms_section),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Symptom.entries.forEach { symptom ->
-                    val selected = symptom in selectedSymptoms
-                    PebbleChoiceTile(
-                        selected = selected,
-                        label = stringResource(symptom.labelRes()),
-                        icon = symptom.icon(),
-                        accentColor = palette.lutealWarm,
-                        onClick = {
-                            selectedSymptoms = if (selected) {
-                                selectedSymptoms - symptom
-                            } else {
-                                selectedSymptoms + symptom
-                            }
-                        },
-                        modifier = Modifier.testTag(TestTags.DAILY_LOG_SYMPTOM_PREFIX + symptom.name),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.daily_log_pain_label, painLevel),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Slider(
-                value = painLevel.toFloat(),
-                onValueChange = {
-                    painLevel = it.roundToInt().coerceIn(0, CycleDefaults.MAX_PAIN_LEVEL)
-                    painTouched = true
-                },
-                valueRange = 0f..CycleDefaults.MAX_PAIN_LEVEL.toFloat(),
-                steps = CycleDefaults.MAX_PAIN_LEVEL - 1,
-                modifier = Modifier.testTag(TestTags.DAILY_LOG_PAIN_SLIDER),
-            )
-
-            BotanicalSectionDivider()
-
-            // Mood & Energy (F23)
-            Text(
-                text = stringResource(R.string.daily_log_moods_section),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Mood.entries.forEach { mood ->
-                    val selected = mood in selectedMoods
-                    PebbleChoiceTile(
-                        selected = selected,
-                        label = stringResource(mood.labelRes()),
-                        icon = mood.icon(),
-                        accentColor = palette.fertile,
-                        onClick = {
-                            selectedMoods = if (selected) selectedMoods - mood else selectedMoods + mood
-                        },
-                        modifier = Modifier.testTag(TestTags.DAILY_LOG_MOOD_PREFIX + mood.name),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.daily_log_energy_label),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                (1..5).forEach { level ->
-                    PebbleChoiceTile(
-                        selected = energyLevel == level,
-                        label = level.toString(),
-                        icon = Icons.Default.BatteryChargingFull,
-                        accentColor = palette.botanicalGold,
-                        onClick = { energyLevel = if (energyLevel == level) null else level },
-                        modifier = Modifier.testTag(TestTags.DAILY_LOG_ENERGY_PREFIX + level),
+                if (flow == FlowIntensity.SPOTTING) {
+                    Text(
+                        text = stringResource(R.string.daily_log_spotting_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
 
             BotanicalSectionDivider()
 
-            // Fertility & NFP (F24-F26)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            // Physical symptoms + pain slider (F22) — collapsed by default
+            CollapsibleLogSection(
+                title = stringResource(R.string.daily_log_symptoms_section),
+                expanded = showSymptomsSection,
+                selectedCount = symptomsSelectedCount,
+                accentColor = palette.lutealWarm,
+                toggleTestTag = TestTags.DAILY_LOG_SYMPTOMS_TOGGLE,
+                onToggle = { showSymptomsSection = !showSymptomsSection },
             ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Symptom.entries.forEach { symptom ->
+                        val selected = symptom in selectedSymptoms
+                        PebbleChoiceTile(
+                            selected = selected,
+                            label = stringResource(symptom.labelRes()),
+                            icon = symptom.icon(),
+                            accentColor = palette.lutealWarm,
+                            onClick = {
+                                selectedSymptoms = if (selected) {
+                                    selectedSymptoms - symptom
+                                } else {
+                                    selectedSymptoms + symptom
+                                }
+                            },
+                            modifier = Modifier.testTag(TestTags.DAILY_LOG_SYMPTOM_PREFIX + symptom.name),
+                        )
+                    }
+                }
                 Text(
-                    text = stringResource(R.string.daily_log_fertility_section),
-                    style = MaterialTheme.typography.titleLarge,
+                    text = stringResource(R.string.daily_log_pain_label, painLevel),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                TextButton(onClick = { showFertilitySection = !showFertilitySection }) {
-                    Text(if (showFertilitySection) "−" else "+")
+                Slider(
+                    value = painLevel.toFloat(),
+                    onValueChange = {
+                        painLevel = it.roundToInt().coerceIn(0, CycleDefaults.MAX_PAIN_LEVEL)
+                        painTouched = true
+                    },
+                    valueRange = 0f..CycleDefaults.MAX_PAIN_LEVEL.toFloat(),
+                    steps = CycleDefaults.MAX_PAIN_LEVEL - 1,
+                    modifier = Modifier.testTag(TestTags.DAILY_LOG_PAIN_SLIDER),
+                )
+            }
+
+            BotanicalSectionDivider()
+
+            // Mood & Energy (F23) — collapsed by default
+            CollapsibleLogSection(
+                title = stringResource(R.string.daily_log_moods_section),
+                expanded = showMoodsSection,
+                selectedCount = moodsSelectedCount,
+                accentColor = palette.fertile,
+                toggleTestTag = TestTags.DAILY_LOG_MOODS_TOGGLE,
+                onToggle = { showMoodsSection = !showMoodsSection },
+            ) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Mood.entries.forEach { mood ->
+                        val selected = mood in selectedMoods
+                        PebbleChoiceTile(
+                            selected = selected,
+                            label = stringResource(mood.labelRes()),
+                            icon = mood.icon(),
+                            accentColor = palette.fertile,
+                            onClick = {
+                                selectedMoods = if (selected) selectedMoods - mood else selectedMoods + mood
+                            },
+                            modifier = Modifier.testTag(TestTags.DAILY_LOG_MOOD_PREFIX + mood.name),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.daily_log_energy_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    (1..5).forEach { level ->
+                        PebbleChoiceTile(
+                            selected = energyLevel == level,
+                            label = level.toString(),
+                            icon = Icons.Default.BatteryChargingFull,
+                            accentColor = palette.botanicalGold,
+                            onClick = { energyLevel = if (energyLevel == level) null else level },
+                            modifier = Modifier.testTag(TestTags.DAILY_LOG_ENERGY_PREFIX + level),
+                        )
+                    }
                 }
             }
-            if (showFertilitySection) {
+
+            BotanicalSectionDivider()
+
+            // Fertility & NFP (F24-F26) — collapsible
+            CollapsibleLogSection(
+                title = stringResource(R.string.daily_log_fertility_section),
+                expanded = showFertilitySection,
+                selectedCount = fertilitySelectedCount,
+                accentColor = palette.ovulation,
+                toggleTestTag = TestTags.DAILY_LOG_FERTILITY_TOGGLE,
+                onToggle = { showFertilitySection = !showFertilitySection },
+            ) {
                 Text(
                     text = stringResource(R.string.daily_log_mucus_label),
                     style = MaterialTheme.typography.bodyMedium,
@@ -503,59 +604,66 @@ fun DailyLogSheet(
 
             BotanicalSectionDivider()
 
-            // Intimacy, Pill & Meds (F27)
-            Text(
-                text = stringResource(R.string.daily_log_intimacy_section),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Intimacy, Pill & Meds (F27) — collapsed by default
+            CollapsibleLogSection(
+                title = stringResource(R.string.daily_log_intimacy_section),
+                expanded = showIntimacySection,
+                selectedCount = intimacySelectedCount,
+                accentColor = palette.period,
+                toggleTestTag = TestTags.DAILY_LOG_INTIMACY_TOGGLE,
+                onToggle = { showIntimacySection = !showIntimacySection },
             ) {
-                IntimacyType.entries.forEach { intimacy ->
-                    PebbleChoiceTile(
-                        selected = selectedIntimacy == intimacy,
-                        label = stringResource(intimacy.labelRes()),
-                        icon = intimacy.icon(),
-                        accentColor = palette.period,
-                        onClick = {
-                            selectedIntimacy = if (selectedIntimacy == intimacy) null else intimacy
-                        },
-                        modifier = Modifier.testTag(TestTags.DAILY_LOG_INTIMACY_PREFIX + intimacy.name),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    IntimacyType.entries.forEach { intimacy ->
+                        PebbleChoiceTile(
+                            selected = selectedIntimacy == intimacy,
+                            label = stringResource(intimacy.labelRes()),
+                            icon = intimacy.icon(),
+                            accentColor = palette.period,
+                            onClick = {
+                                selectedIntimacy = if (selectedIntimacy == intimacy) null else intimacy
+                            },
+                            modifier = Modifier.testTag(TestTags.DAILY_LOG_INTIMACY_PREFIX + intimacy.name),
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = pillTaken,
+                        onCheckedChange = { pillTaken = it },
+                        modifier = Modifier.testTag(TestTags.DAILY_LOG_PILL_CHECK),
                     )
+                    Text(
+                        text = stringResource(R.string.daily_log_pill_taken),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MedicationTag.entries.forEach { med ->
+                        val selected = med in selectedMeds
+                        PebbleChoiceTile(
+                            selected = selected,
+                            label = stringResource(med.labelRes()),
+                            icon = med.icon(),
+                            accentColor = palette.fertile,
+                            onClick = {
+                                selectedMeds = if (selected) selectedMeds - med else selectedMeds + med
+                            },
+                            modifier = Modifier.testTag(TestTags.DAILY_LOG_MED_PREFIX + med.name),
+                        )
+                    }
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = pillTaken,
-                    onCheckedChange = { pillTaken = it },
-                    modifier = Modifier.testTag(TestTags.DAILY_LOG_PILL_CHECK),
-                )
-                Text(
-                    text = stringResource(R.string.daily_log_pill_taken),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                MedicationTag.entries.forEach { med ->
-                    val selected = med in selectedMeds
-                    PebbleChoiceTile(
-                        selected = selected,
-                        label = stringResource(med.labelRes()),
-                        icon = med.icon(),
-                        accentColor = palette.fertile,
-                        onClick = {
-                            selectedMeds = if (selected) selectedMeds - med else selectedMeds + med
-                        },
-                        modifier = Modifier.testTag(TestTags.DAILY_LOG_MED_PREFIX + med.name),
-                    )
-                }
-            }
+            BotanicalSectionDivider()
 
             // Free-text Notes (F28)
             OutlinedTextField(

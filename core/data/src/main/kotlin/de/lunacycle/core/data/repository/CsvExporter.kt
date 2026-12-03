@@ -135,6 +135,7 @@ class CsvExporter(
             FlowIntensity.LIGHT -> "Leicht"
             FlowIntensity.MEDIUM -> "Mittel"
             FlowIntensity.HEAVY -> "Stark"
+            FlowIntensity.VERY_HEAVY -> "Sehr stark"
         }
     } else {
         when (flow) {
@@ -142,6 +143,7 @@ class CsvExporter(
             FlowIntensity.LIGHT -> "Light"
             FlowIntensity.MEDIUM -> "Medium"
             FlowIntensity.HEAVY -> "Heavy"
+            FlowIntensity.VERY_HEAVY -> "Very heavy"
         }
     }
 

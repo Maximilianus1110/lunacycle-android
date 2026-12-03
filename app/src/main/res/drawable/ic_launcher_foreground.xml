@@ -4,16 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Warm terracotta crescent moon -->
+    <!-- Crescent moon within 72dp safe zone -->
     <path
-        android:fillColor="#B55D4C"
-        android:pathData="M55,28c-14.36,0 -26,11.64 -26,26s11.64,26 26,26c4.5,0 8.73,-1.14 12.42,-3.15C57.68,74.22 50.5,65.34 50.5,54.75c0,-10.59 7.18,-19.47 16.92,-22.1C63.73,29.14 59.5,28 55,28z" />
-    <!-- Herbal sage botanical leaf -->
+        android:fillColor="#FFF8F8"
+        android:pathData="M56,28c-14.36,0 -26,11.64 -26,26s11.64,26 26,26c4.21,0 8.18,-1.01 11.7,-2.78 -10.02,-2.28 -17.5,-11.24 -17.5,-21.97 0,-10.73 7.48,-19.69 17.5,-21.97C64.18,29.01 60.21,28 56,28z" />
+    <!-- Subtle cycle droplet accent -->
     <path
-        android:fillColor="#567362"
-        android:pathData="M73,41c-8.5,2 -14.5,9.5 -14.5,18.5c9,0 16.5,-6 18.5,-14.5c0.5,-2.2 -1.8,-4.5 -4,-4z" />
-    <!-- Golden starlight dot -->
-    <path
-        android:fillColor="#C89D66"
-        android:pathData="M64,36m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
+        android:fillColor="#FFD9E2"
+        android:pathData="M67.5,43c0,0 -7.5,9.2 -7.5,14.2a7.5,7.5 0 0,0 15,0c0,-5 -7.5,-14.2 -7.5,-14.2z" />
 </vector>
